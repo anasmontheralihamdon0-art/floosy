@@ -262,7 +262,7 @@ async function sellPhone(){
  }).select().single();
  if(error){msg('تعذر تسجيل البيع: '+error.message);return}
  if(paid>0){
-  const result=await client.from('payments') ('payments').insert({sale_id:data.id,amount:paid});
+  const result=await client.from('payments').insert({sale_id:data.id,amount:paid});({sale_id:data.id,amount:paid});
   if(result.error){msg('تم تسجيل البيع لكن تعذر تسجيل الدفعة الأولى. سجّلها من قسم الأقساط.');await loadData();return}
  }
  ['sell','down','customer','customerPhone'].forEach(id=>document.getElementById(id).value='');
