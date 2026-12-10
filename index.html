@@ -149,8 +149,7 @@ button.secondary{background:#eaf0fa;color:#172b4d;border:0;padding:10px;border-r
 <script>
 const URL='https://grgfvkfspbrycijzicfb.supabase.co';
 const KEY='sb_publishable_JmVs5rcGtZz_1u9roGXifg_rm2UMmL6';
-window.db=window.supabase.createClient(URL,KEY);
-var db=window.db;
+const client=window.supabase.createClient(URL,KEY);
 let phones=[],sales=[],payments=[],movements=[];
 
 const money=n=>Number(n||0).toLocaleString('en-US')+' د.ع';
