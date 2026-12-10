@@ -175,7 +175,7 @@ async function login(){
 
  try{
   const result=await Promise.race([
-   db.auth.signInWithPassword({email,password}),
+  const.auth.signInWithPassword({email,password}),
    new Promise((_,reject)=>
     setTimeout(()=>reject(new Error(
      'انتهت مهلة الاتصال بعد 15 ثانية. تحقق من الإنترنت ثم أعد المحاولة.'
@@ -199,7 +199,7 @@ async function login(){
  }
 }
 
-async function logout(){await db.auth.signOut();location.reload()}
+async function logout(){await const.auth.signOut();location.reload()}
 async function startApp(){
  document.getElementById('login').style.display='none';
  document.getElementById('app').style.display='block';
@@ -255,7 +255,7 @@ async function sellPhone(){
  if(!phone||price<=0){msg('اختر جهازاً وأدخل سعر البيع');return}
  if(paid<0||paid>price){msg('الدفعة الأولى غير صحيحة');return}
  if(type==='installment'&&!customer){msg('أدخل اسم الزبون');return}
- const {data,error}=await db.from('sales').insert({
+ const {data,error}=await const.from('sales').insert({
  phone_id:phone.id,sale_price:price,sale_type:type,
  customer_name:customer||null,
  customer_phone:document.getElementById('customerPhone').value.trim()||null
@@ -290,7 +290,7 @@ async function moveCapital(){
  const total=movements.reduce((a,m)=>a+(m.movement_type==='add'?Number(m.amount):-Number(m.amount)),0);
  if(amount<=0){msg('أدخل مبلغاً صحيحاً');return}
  if(type==='withdraw'&&amount>total){msg('المبلغ أكبر من رأس المال المسجل');return}
- const {error}=await db.from('capital_movements').insert({amount,movement_type:type});
+ const {error}=await const.from('capital_movements').insert({amount,movement_type:type});
  if(error){msg('تعذر حفظ الحركة: '+error.message);return}
  document.getElementById('capitalAmount').value='';
  msg('تم حفظ حركة رأس المال');
