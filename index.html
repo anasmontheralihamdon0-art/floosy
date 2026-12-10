@@ -323,7 +323,7 @@ function render(){
  document.getElementById('capitalList').innerHTML=movements.map(m=>`<div class="item">${m.movement_type==='add'?'إضافة رأس مال':'سحب من رأس المال'}: <b>${money(m.amount)}</b><div class="muted">${new Date(m.movement_date).toLocaleDateString('ar-IQ')}</div></div>`).join('')||'<div class="empty">لا توجد حركات</div>';
  document.getElementById('recent').innerHTML=sales.slice(0,5).map(s=>`<div class="item">${esc(phones.find(p=>p.id===s.phone_id)?.model||'جهاز')} — ربح ${money(Number(s.sale_price)-(Number(phones.find(p=>p.id===s.phone_id)?.purchase_price)||0))}</div>`).join('')||'<div class="empty">لا توجد عمليات حتى الآن</div>';
 }
-db.auth.getSession().then(({data})=>{if(data.session)startApp()});
+client.auth.getSession().then(({data})=>{if(data.session)startApp()});
 </script>
 </body>
 </html>
