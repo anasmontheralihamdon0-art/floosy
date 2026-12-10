@@ -1,439 +1,518 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>فلوسي - إدارة محل الموبايلات</title>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<style>
-*{box-sizing:border-box}
-body{margin:0;background:#f3f5f9;color:#172033;font-family:Arial,sans-serif}
-header{background:#172b4d;color:white;padding:23px 18px;border-radius:0 0 23px 23px}
-header h1{margin:0;font-size:27px}
-header p{margin:7px 0 0;color:#cbd5e1;font-size:13px}
-main{max-width:650px;margin:auto;padding:15px}
-.cards{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.card,.panel{background:white;border-radius:15px;padding:16px;margin-bottom:13px;box-shadow:0 3px 12px #17203308}
-.card small{color:#778398}
-.card strong{display:block;font-size:19px;margin-top:9px;overflow-wrap:anywhere}
-.green{color:#15966b}
-.blue{color:#2875d7}
-nav{display:flex;gap:7px;overflow-x:auto;margin:17px 0}
-nav button{white-space:nowrap;border:0;background:white;padding:12px 15px;border-radius:10px;color:#475569;cursor:pointer}
-nav button.active{background:#172b4d;color:white}
-section{display:none}
-section.active{display:block}
-h2{font-size:18px;margin:0 0 15px}
-label{font-size:13px;color:#526176}
-input,select{width:100%;padding:13px;margin:6px 0 12px;border:1px solid #dce2eb;border-radius:10px;font-size:15px;background:white}
-button.action{background:#172b4d;color:white;border:0;padding:14px;border-radius:10px;width:100%;font-size:15px;cursor:pointer}
-button.action:disabled{opacity:.65;cursor:not-allowed}
-button.secondary{background:#eaf0fa;color:#172b4d;border:0;padding:10px;border-radius:9px;margin-top:8px;cursor:pointer}
-.item{padding:13px 0;border-bottom:1px solid #edf0f4;overflow-wrap:anywhere}
-.item:last-child{border:0}
-.muted{font-size:12px;color:#8290a3;margin-top:5px}
-.empty{text-align:center;color:#94a3b8;padding:22px}
-#login{max-width:430px;margin:35px auto;padding:20px}
-#app{display:none}
-.topline{display:flex;justify-content:space-between;align-items:center;gap:10px}
-.topline button{border:0;background:#eaf0fa;padding:9px 12px;border-radius:9px;cursor:pointer}
-.notice{font-size:13px;color:#64748b;line-height:1.7}
-</style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>فلوسي - إدارة محل الموبايلات</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; background: #f3f5f9; color: #172033; font-family: Arial, sans-serif; }
+    header { background: #172b4d; color: white; padding: 23px 18px; border-radius: 0 0 23px 23px; }
+    header h1 { margin: 0; font-size: 27px; }
+    header p { margin: 7px 0 0; color: #cbd5e1; font-size: 13px; }
+    main { max-width: 650px; margin: auto; padding: 15px; }
+    .cards { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .card, .panel { background: white; border-radius: 15px; padding: 16px; margin-bottom: 13px; box-shadow: 0 3px 12px #17203308; }
+    .card small { color: #778398; }
+    .card strong { display: block; font-size: 19px; margin-top: 9px; overflow-wrap: anywhere; }
+    .green { color: #15966b; }
+    .blue { color: #2875d7; }
+    nav { display: flex; gap: 7px; overflow-x: auto; margin: 17px 0; }
+    nav button { white-space: nowrap; border: 0; background: white; padding: 12px 15px; border-radius: 10px; color: #475569; cursor: pointer; }
+    nav button.active { background: #172b4d; color: white; }
+    section { display: none; }
+    section.active { display: block; }
+    h2 { font-size: 18px; margin: 0 0 15px; }
+    label { font-size: 13px; color: #526176; }
+    input, select { width: 100%; padding: 13px; margin: 6px 0 12px; border: 1px solid #dce2eb; border-radius: 10px; font-size: 15px; background: white; }
+    button.action { background: #172b4d; color: white; border: 0; padding: 14px; border-radius: 10px; width: 100%; font-size: 15px; cursor: pointer; }
+    button.action:disabled { opacity: .65; cursor: not-allowed; }
+    button.secondary { background: #eaf0fa; color: #172b4d; border: 0; padding: 10px; border-radius: 9px; margin-top: 8px; cursor: pointer; }
+    .item { padding: 13px 0; border-bottom: 1px solid #edf0f4; overflow-wrap: anywhere; }
+    .item:last-child { border: 0; }
+    .muted { font-size: 12px; color: #8290a3; margin-top: 5px; }
+    .empty { text-align: center; color: #94a3b8; padding: 22px; }
+    #login { max-width: 430px; margin: 35px auto; padding: 20px; }
+    #app { display: none; }
+    .topline { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 12px; }
+    .topline button { border: 0; background: #eaf0fa; padding: 9px 12px; border-radius: 9px; cursor: pointer; }
+    .notice { font-size: 13px; color: #64748b; line-height: 1.7; }
+  </style>
 </head>
 <body>
 
 <header>
-<h1>فلوسي 💰</h1>
-<p>نظام إدارة محل الموبايلات</p>
+  <h1>فلوسي 💰</h1>
+  <p>نظام إدارة محل الموبايلات</p>
 </header>
 
 <div id="login" class="panel">
-<h2>تسجيل الدخول</h2>
-<p class="notice">ادخل البريد الإلكتروني وكلمة المرور التي أنشأت بها حساب Supabase.</p>
-<label for="email">البريد الإلكتروني</label>
-<input id="email" type="email" placeholder="البريد الإلكتروني" autocomplete="username">
-<label for="password">كلمة المرور</label>
-<input id="password" type="password" placeholder="كلمة المرور" autocomplete="current-password">
-<button class="action" onclick="login()">دخول إلى فلوسي</button>
-<p id="loginMsg" class="notice"></p>
+  <h2>تسجيل الدخول</h2>
+  <p class="notice">ادخل البريد الإلكتروني وكلمة المرور التي أنشأت بها حساب Supabase.</p>
+  <label for="email">البريد الإلكتروني</label>
+  <input id="email" type="email" placeholder="البريد الإلكتروني" autocomplete="username">
+  <label for="password">كلمة المرور</label>
+  <input id="password" type="password" placeholder="كلمة المرور" autocomplete="current-password">
+  <button id="loginBtn" class="action" onclick="login()">دخول إلى فلوسي</button>
+  <p id="loginMsg" class="notice"></p>
 </div>
 
 <div id="app">
-<main>
-<div class="topline">
-<span id="welcome">حسابك</span>
-<button onclick="logout()">تسجيل الخروج</button>
-</div>
+  <main>
+    <div class="topline">
+      <span id="welcome">حسابك</span>
+      <button onclick="logout()">تسجيل الخروج</button>
+    </div>
 
-<div class="cards">
-<div class="card"><small>رأس المال الصافي المسجل</small><strong id="capital">0 د.ع</strong></div>
-<div class="card"><small>الأرباح المحققة</small><strong class="green" id="profit">0 د.ع</strong></div>
-<div class="card"><small>الأجهزة بالمخزن</small><strong class="blue" id="stock">0</strong></div>
-<div class="card"><small>الديون المتبقية</small><strong id="debts">0 د.ع</strong></div>
-</div>
+    <div class="cards">
+      <div class="card"><small>رأس المال الصافي المسجل</small><strong id="capital">0 د.ع</strong></div>
+      <div class="card"><small>الأرباح المحققة</small><strong class="green" id="profit">0 د.ع</strong></div>
+      <div class="card"><small>الأجهزة بالمخزن</small><strong class="blue" id="stock">0</strong></div>
+      <div class="card"><small>الديون المتبقية</small><strong id="debts">0 د.ع</strong></div>
+    </div>
 
-<nav>
-<button class="active" onclick="showTab('home',this)">الرئيسية</button>
-<button onclick="showTab('phones',this)">الأجهزة</button>
-<button onclick="showTab('sales',this)">المبيعات</button>
-<button onclick="showTab('payments',this)">الأقساط</button>
-<button onclick="showTab('capitalPage',this)">رأس المال</button>
-</nav>
+    <nav>
+      <button class="active" onclick="showTab('home', this)">الرئيسية</button>
+      <button onclick="showTab('phones', this)">الأجهزة</button>
+      <button onclick="showTab('sales', this)">المبيعات</button>
+      <button onclick="showTab('payments', this)">الأقساط</button>
+      <button onclick="showTab('capitalPage', this)">رأس المال</button>
+    </nav>
 
-<section id="home" class="active">
-<div class="panel">
-<h2>ملخص المحل</h2>
-<p class="notice">الربح = سعر البيع − سعر الشراء. يُحسب الربح عند البيع ولا يتكرر مع استلام الأقساط.</p>
-<div id="recent" class="empty">لا توجد عمليات</div>
-</div>
-</section>
+    <section id="home" class="active">
+      <div class="panel">
+        <h2>ملخص المحل</h2>
+        <p class="notice">الربح = سعر البيع − سعر الشراء. يُحسب الربح عند البيع ولا يتكرر مع استلام الأقساط.</p>
+        <div id="recent" class="empty">لا توجد عمليات</div>
+      </div>
+    </section>
 
-<section id="phones">
-<div class="panel">
-<h2>إضافة جهاز</h2>
-<label for="imei">رقم IMEI</label><input id="imei" placeholder="رقم الجهاز">
-<label for="model">اسم الجهاز والموديل</label><input id="model" placeholder="iPhone 15 Pro Max">
-<label for="color">اللون</label><input id="color" placeholder="اللون">
-<label for="storage">السعة</label><input id="storage" placeholder="256GB">
-<label for="battery">صحة البطارية %</label><input id="battery" type="number" min="0" max="100" placeholder="95">
-<label for="condition">الحالة</label>
-<select id="condition"><option value="جديد">جديد</option><option value="مستعمل">مستعمل</option></select>
-<label for="buy">سعر الشراء بالدينار</label><input id="buy" type="number" min="1" placeholder="سعر الشراء">
-<button class="action" onclick="addPhone()">حفظ الجهاز</button>
-</div>
-<div class="panel"><h2>الأجهزة المتوفرة</h2><div id="phoneList" class="empty">لا توجد أجهزة</div></div>
-</section>
+    <section id="phones">
+      <div class="panel">
+        <h2>إضافة جهاز</h2>
+        <label for="imei">رقم IMEI</label>
+        <input id="imei" placeholder="رقم الجهاز">
+        <label for="model">اسم الجهاز والموديل</label>
+        <input id="model" placeholder="iPhone 15 Pro Max">
+        <label for="color">اللون</label>
+        <input id="color" placeholder="اللون">
+        <label for="storage">السعة</label>
+        <input id="storage" placeholder="256GB">
+        <label for="battery">صحة البطارية %</label>
+        <input id="battery" type="number" min="0" max="100" placeholder="95">
+        <label for="condition">الحالة</label>
+        <select id="condition">
+          <option value="جديد">جديد</option>
+          <option value="مستعمل">مستعمل</option>
+        </select>
+        <label for="buy">سعر الشراء بالدينار</label>
+        <input id="buy" type="number" min="1" placeholder="سعر الشراء">
+        <button class="action" onclick="addPhone()">حفظ الجهاز</button>
+      </div>
+      <div class="panel">
+        <h2>الأجهزة المتوفرة</h2>
+        <div id="phoneList" class="empty">لا توجد أجهزة</div>
+      </div>
+    </section>
 
-<section id="sales">
-<div class="panel">
-<h2>تسجيل عملية بيع</h2>
-<label for="phoneSelect">الجهاز</label><select id="phoneSelect"></select>
-<label for="sell">سعر البيع بالدينار</label><input id="sell" type="number" min="1" placeholder="سعر البيع">
-<label for="saleType">طريقة البيع</label>
-<select id="saleType" onchange="toggleInstallment()">
-<option value="cash">نقداً</option><option value="installment">أقساط</option>
-</select>
-<div id="installmentFields" style="display:none">
-<label for="down">الدفعة الأولى</label><input id="down" type="number" min="0" placeholder="الدفعة الأولى">
-<label for="customer">اسم الزبون</label><input id="customer" placeholder="اسم الزبون">
-<label for="customerPhone">رقم الزبون</label><input id="customerPhone" placeholder="رقم الهاتف">
-</div>
-<button class="action" onclick="sellPhone()">تأكيد البيع</button>
-</div>
-<div class="panel"><h2>سجل المبيعات</h2><div id="salesList" class="empty">لا توجد مبيعات</div></div>
-</section>
+    <section id="sales">
+      <div class="panel">
+        <h2>تسجيل عملية بيع</h2>
+        <label for="phoneSelect">الجهاز</label>
+        <select id="phoneSelect"></select>
+        <label for="sell">سعر البيع بالدينار</label>
+        <input id="sell" type="number" min="1" placeholder="سعر البيع">
+        <label for="saleType">طريقة البيع</label>
+        <select id="saleType" onchange="toggleInstallment()">
+          <option value="cash">نقداً</option>
+          <option value="installment">أقساط</option>
+        </select>
+        <div id="installmentFields" style="display:none">
+          <label for="down">الدفعة الأولى</label>
+          <input id="down" type="number" min="0" placeholder="الدفعة الأولى">
+          <label for="customer">اسم الزبون</label>
+          <input id="customer" placeholder="اسم الزبون">
+          <label for="customerPhone">رقم الزبون</label>
+          <input id="customerPhone" placeholder="رقم الهاتف">
+        </div>
+        <button class="action" onclick="sellPhone()">تأكيد البيع</button>
+      </div>
+      <div class="panel">
+        <h2>سجل المبيعات</h2>
+        <div id="salesList" class="empty">لا توجد مبيعات</div>
+      </div>
+    </section>
 
-<section id="payments">
-<div class="panel">
-<h2>تسجيل دفعة قسط</h2>
-<label for="paymentSale">اختيار البيع</label><select id="paymentSale"></select>
-<label for="paymentAmount">المبلغ المستلم بالدينار</label><input id="paymentAmount" type="number" min="1" placeholder="المبلغ">
-<button class="action" onclick="addPayment()">تسجيل الدفعة</button>
-</div>
-<div class="panel"><h2>الأقساط والديون</h2><div id="debtList" class="empty">لا توجد ديون</div></div>
-</section>
+    <section id="payments">
+      <div class="panel">
+        <h2>تسجيل دفعة قسط</h2>
+        <label for="paymentSale">اختيار البيع</label>
+        <select id="paymentSale"></select>
+        <label for="paymentAmount">المبلغ المستلم بالدينار</label>
+        <input id="paymentAmount" type="number" min="1" placeholder="المبلغ">
+        <button class="action" onclick="addPayment()">تسجيل الدفعة</button>
+      </div>
+      <div class="panel">
+        <h2>الأقساط والديون</h2>
+        <div id="debtList" class="empty">لا توجد ديون</div>
+      </div>
+    </section>
 
-<section id="capitalPage">
-<div class="panel">
-<h2>إدارة رأس المال</h2>
-<label for="capitalAmount">المبلغ بالدينار</label><input id="capitalAmount" type="number" min="1" placeholder="المبلغ">
-<label for="capitalType">نوع الحركة</label>
-<select id="capitalType"><option value="add">إضافة رأس مال</option><option value="withdraw">سحب من رأس المال</option></select>
-<button class="action" onclick="moveCapital()">حفظ الحركة</button>
-</div>
-<div class="panel"><h2>سجل رأس المال</h2><div id="capitalList" class="empty">لا توجد حركات</div></div>
-</section>
-</main>
+    <section id="capitalPage">
+      <div class="panel">
+        <h2>إدارة رأس المال</h2>
+        <label for="capitalAmount">المبلغ بالدينار</label>
+        <input id="capitalAmount" type="number" min="1" placeholder="المبلغ">
+        <label for="capitalType">نوع الحركة</label>
+        <select id="capitalType">
+          <option value="add">إضافة رأس مال</option>
+          <option value="withdraw">سحب من رأس المال</option>
+        </select>
+        <button class="action" onclick="moveCapital()">حفظ الحركة</button>
+      </div>
+      <div class="panel">
+        <h2>سجل رأس المال</h2>
+        <div id="capitalList" class="empty">لا توجد حركات</div>
+      </div>
+    </section>
+  </main>
 </div>
 
 <script>
-const URL='https://grgfvkfspbrycijzicfb.supabase.co';
-const KEY='sb_publishable_JmVs5rcGtZz_1u9roGXifg_rm2UMmL6';
-const client=window.supabase.createClient(URL,KEY);
-let phones=[],sales=[],payments=[],movements=[];
+  // 1. الإعدادات والتهيئة الآمنة لـ Supabase
+  const SUPABASE_URL = 'https://grgfvkfspbrycijzicfb.supabase.co';
+  const SUPABASE_KEY = 'sb_publishable_JmVs5rcGtZz_1u9roGXifg_rm2UMmL6';
 
-const money=n=>Number(n||0).toLocaleString('en-US')+' د.ع';
-const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const msg=(s)=>alert(s);
+  let sbClient = null;
+  let phones = [];
+  let sales = [];
+  let payments = [];
+  let movements = [];
 
-async function getCurrentUserId(){
- const {data,error}=await client.auth.getUser();
- if(error||!data?.user?.id) return null;
- return data.user.id;
-}
-
-function isAvailablePhone(p){
- return !p.status || p.status==='available' || p.status==='متوفر';
-}
-
-async function login(){
- const msgEl=document.getElementById('loginMsg');
- const button=document.querySelector('button[onclick="login()"]');
-
- const email=document.getElementById('email').value.trim();
- const password=document.getElementById('password').value;
-
- if(!email||!password){
-  msgEl.textContent='أدخل البريد الإلكتروني وكلمة المرور';
-  return;
- }
-
- button.disabled=true;
- button.textContent='جارٍ تسجيل الدخول...';
- msgEl.textContent='يرجى الانتظار...';
-
- try{
-  const result=await Promise.race([
-   client.auth.signInWithPassword({email,password}),
-   new Promise((_,reject)=>
-    setTimeout(()=>reject(new Error(
-     'انتهت مهلة الاتصال بعد 15 ثانية. تحقق من الإنترنت ثم أعد المحاولة.'
-    )),15000)
-   )
-  ]);
-
-  if(result.error){
-   msgEl.textContent='تعذر الدخول: '+result.error.message;
-   return;
+  function getClient() {
+    if (!sbClient) {
+      if (!window.supabase || !window.supabase.createClient) {
+        throw new Error('مكتبة الاتصال بالخادم لم تتحمل بعد. تأكد من اتصالك بالإنترنت وأعد تحميل الصفحة.');
+      }
+      sbClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+    }
+    return sbClient;
   }
 
-  await startApp();
+  // 2. دوال مساعدة
+  const money = n => Number(n || 0).toLocaleString('en-US') + ' د.ع';
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  }[c]));
+  const msg = s => alert(s);
 
- }catch(error){
-  msgEl.textContent='حدث خطأ: '+error.message;
-
- }finally{
-  button.disabled=false;
-  button.textContent='دخول إلى فلوسي';
- }
-}
-
-async function logout(){
- await client.auth.signOut();
- location.reload();
-}
-
-async function startApp(){
- document.getElementById('login').style.display='none';
- document.getElementById('app').style.display='block';
- const {data}=await client.auth.getUser();
- const emailText=data?.user?.email ? ` (${data.user.email})` : '';
- document.getElementById('welcome').textContent='مرحباً بك في فلوسي'+emailText;
- await loadData();
-}
-
-async function loadData(){
- const [p,s,pa,m]=await Promise.all([
-  client.from('phones').select('*').order('created_at',{ascending:false}),
-  client.from('sales').select('*').order('sale_date',{ascending:false}),
-  client.from('payments').select('*').order('payment_date',{ascending:false}),
-  client.from('capital_movements').select('*').order('movement_date',{ascending:false})
- ]);
- for(const r of [p,s,pa,m]){
-  if(r.error){
-   msg('خطأ في تحميل البيانات: '+r.error.message);
-   return;
+  function isAvailablePhone(p) {
+    return !p.status || p.status === 'available' || p.status === 'متوفر';
   }
- }
- phones=p.data||[];
- sales=s.data||[];
- payments=pa.data||[];
- movements=m.data||[];
- render();
-}
 
-function showTab(id,btn){
- document.querySelectorAll('section').forEach(x=>x.classList.remove('active'));
- document.getElementById(id).classList.add('active');
- document.querySelectorAll('nav button').forEach(x=>x.classList.remove('active'));
- if(btn) btn.classList.add('active');
-}
+  async function getCurrentUserId() {
+    const db = getClient();
+    const { data, error } = await db.auth.getUser();
+    if (error || !data?.user?.id) return null;
+    return data.user.id;
+  }
 
-function toggleInstallment(){
- document.getElementById('installmentFields').style.display=
-  document.getElementById('saleType').value==='installment'?'block':'none';
-}
+  // 3. تسجيل الدخول والخروج
+  async function login() {
+    const msgEl = document.getElementById('loginMsg');
+    const button = document.getElementById('loginBtn');
+    const email = document.getElementById('email').value.trim();
+    const password = document.getElementById('password').value;
 
-async function addPhone(){
- const ownerId=await getCurrentUserId();
- if(!ownerId){msg('انتهت الجلسة، يرجى تسجيل الدخول مرة أخرى');return;}
+    if (!email || !password) {
+      msgEl.textContent = 'أدخل البريد الإلكتروني وكلمة المرور';
+      return;
+    }
 
- const v={
-  owner_id:ownerId,
-  imei:document.getElementById('imei').value.trim(),
-  model:document.getElementById('model').value.trim(),
-  color:document.getElementById('color').value.trim(),
-  storage:document.getElementById('storage').value.trim(),
-  battery:document.getElementById('battery').value===''?null:Number(document.getElementById('battery').value),
-  condition:document.getElementById('condition').value,
-  purchase_price:Number(document.getElementById('buy').value),
-  status:'available'
- };
+    button.disabled = true;
+    button.textContent = 'جارٍ تسجيل الدخول...';
+    msgEl.textContent = 'يرجى الانتظار...';
 
- if(!v.imei||!v.model||!v.purchase_price){msg('أكمل IMEI والموديل وسعر الشراء');return;}
- if(v.battery!==null&&(v.battery<0||v.battery>100)){msg('تحقق من نسبة البطارية');return;}
+    try {
+      const db = getClient();
+      const result = await Promise.race([
+        db.auth.signInWithPassword({ email, password }),
+        new Promise((_, reject) =>
+          setTimeout(() => reject(new Error('انتهت مهلة الاتصال بعد 15 ثانية. تحقق من الإنترنت ثم أعد المحاولة.')), 15000)
+        )
+      ]);
 
- const {error}=await client.from('phones').insert(v);
- if(error){msg('لم تتم الإضافة: '+error.message);return;}
+      if (result.error) {
+        msgEl.textContent = 'تعذر الدخول: ' + result.error.message;
+        return;
+      }
 
- ['imei','model','color','storage','battery','buy'].forEach(id=>document.getElementById(id).value='');
- msg('تم حفظ الجهاز');
- await loadData();
-}
+      msgEl.textContent = '';
+      await startApp();
+    } catch (error) {
+      msgEl.textContent = 'حدث خطأ: ' + error.message;
+    } finally {
+      button.disabled = false;
+      button.textContent = 'دخول إلى فلوسي';
+    }
+  }
 
-async function sellPhone(){
- const ownerId=await getCurrentUserId();
- if(!ownerId){msg('انتهت الجلسة، يرجى تسجيل الدخول مرة أخرى');return;}
+  async function logout() {
+    try {
+      const db = getClient();
+      await db.auth.signOut();
+    } finally {
+      location.reload();
+    }
+  }
 
- const phoneId=document.getElementById('phoneSelect').value;
- const phone=phones.find(p=>String(p.id)===String(phoneId));
- const price=Number(document.getElementById('sell').value);
- const type=document.getElementById('saleType').value;
- const paid=type==='cash'?price:Number(document.getElementById('down').value||0);
- const customer=document.getElementById('customer').value.trim();
+  async function startApp() {
+    const db = getClient();
+    document.getElementById('login').style.display = 'none';
+    document.getElementById('app').style.display = 'block';
 
- if(!phone||price<=0){msg('اختر جهازاً وأدخل سعر البيع');return;}
- if(paid<0||paid>price){msg('الدفعة الأولى غير صحيحة');return;}
- if(type==='installment'&&!customer){msg('أدخل اسم الزبون');return;}
+    const { data } = await db.auth.getUser();
+    const emailText = data?.user?.email ? ` (${data.user.email})` : '';
+    document.getElementById('welcome').textContent = 'مرحباً بك في فلوسي' + emailText;
 
- const {data,error}=await client.from('sales').insert({
-  owner_id:ownerId,
-  phone_id:phone.id,
-  sale_price:price,
-  sale_type:type,
-  customer_name:customer||null,
-  customer_phone:document.getElementById('customerPhone').value.trim()||null
- }).select().single();
+    await loadData();
+  }
 
- if(error){msg('تعذر تسجيل البيع: '+error.message);return;}
+  // 4. جلب البيانات
+  async function loadData() {
+    const db = getClient();
+    const [p, s, pa, m] = await Promise.all([
+      db.from('phones').select('*').order('created_at', { ascending: false }),
+      db.from('sales').select('*').order('sale_date', { ascending: false }),
+      db.from('payments').select('*').order('payment_date', { ascending: false }),
+      db.from('capital_movements').select('*').order('movement_date', { ascending: false })
+    ]);
 
- const {error:updErr}=await client.from('phones').update({status:'sold'}).eq('id',phone.id);
- if(updErr){
-  msg('تم تسجيل البيع لكن تعذر تحديث حالة الجهاز في المخزن: '+updErr.message);
- }
+    for (const r of [p, s, pa, m]) {
+      if (r.error) {
+        msg('خطأ في تحميل البيانات: ' + r.error.message);
+        return;
+      }
+    }
 
- if(paid>0){
-  const result=await client.from('payments').insert({
-   owner_id:ownerId,
-   sale_id:data.id,
-   amount:paid
+    phones = p.data || [];
+    sales = s.data || [];
+    payments = pa.data || [];
+    movements = m.data || [];
+    render();
+  }
+
+  // 5. التنقل والواجهة
+  function showTab(id, btn) {
+    document.querySelectorAll('section').forEach(x => x.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+    document.querySelectorAll('nav button').forEach(x => x.classList.remove('active'));
+    if (btn) btn.classList.add('active');
+  }
+
+  function toggleInstallment() {
+    document.getElementById('installmentFields').style.display =
+      document.getElementById('saleType').value === 'installment' ? 'block' : 'none';
+  }
+
+  // 6. العمليات الأساسية (الأجهزة، المبيعات، الأقساط، رأس المال)
+  async function addPhone() {
+    const db = getClient();
+    const ownerId = await getCurrentUserId();
+    if (!ownerId) { msg('انتهت الجلسة، يرجى تسجيل الدخول مرة أخرى'); return; }
+
+    const batteryVal = document.getElementById('battery').value;
+    const v = {
+      owner_id: ownerId,
+      imei: document.getElementById('imei').value.trim(),
+      model: document.getElementById('model').value.trim(),
+      color: document.getElementById('color').value.trim(),
+      storage: document.getElementById('storage').value.trim(),
+      battery: batteryVal === '' ? null : Number(batteryVal),
+      condition: document.getElementById('condition').value,
+      purchase_price: Number(document.getElementById('buy').value),
+      status: 'available'
+    };
+
+    if (!v.imei || !v.model || !v.purchase_price) { msg('أكمل IMEI والموديل وسعر الشراء'); return; }
+    if (v.battery !== null && (v.battery < 0 || v.battery > 100)) { msg('تحقق من نسبة البطارية'); return; }
+
+    const { error } = await db.from('phones').insert(v);
+    if (error) { msg('لم تتم الإضافة: ' + error.message); return; }
+
+    ['imei', 'model', 'color', 'storage', 'battery', 'buy'].forEach(id => document.getElementById(id).value = '');
+    msg('تم حفظ الجهاز');
+    await loadData();
+  }
+
+  async function sellPhone() {
+    const db = getClient();
+    const ownerId = await getCurrentUserId();
+    if (!ownerId) { msg('انتهت الجلسة، يرجى تسجيل الدخول مرة أخرى'); return; }
+
+    const phoneId = document.getElementById('phoneSelect').value;
+    const phone = phones.find(p => String(p.id) === String(phoneId));
+    const price = Number(document.getElementById('sell').value);
+    const type = document.getElementById('saleType').value;
+    const paid = type === 'cash' ? price : Number(document.getElementById('down').value || 0);
+    const customer = document.getElementById('customer').value.trim();
+
+    if (!phone || price <= 0) { msg('اختر جهازاً وأدخل سعر البيع'); return; }
+    if (paid < 0 || paid > price) { msg('الدفعة الأولى غير صحيحة'); return; }
+    if (type === 'installment' && !customer) { msg('أدخل اسم الزبون'); return; }
+
+    const { data, error } = await db.from('sales').insert({
+      owner_id: ownerId,
+      phone_id: phone.id,
+      sale_price: price,
+      sale_type: type,
+      customer_name: customer || null,
+      customer_phone: document.getElementById('customerPhone').value.trim() || null
+    }).select().single();
+
+    if (error) { msg('تعذر تسجيل البيع: ' + error.message); return; }
+
+    const { error: updErr } = await db.from('phones').update({ status: 'sold' }).eq('id', phone.id);
+    if (updErr) {
+      msg('تم تسجيل البيع لكن تعذر تحديث حالة الجهاز في المخزن: ' + updErr.message);
+    }
+
+    if (paid > 0) {
+      const result = await db.from('payments').insert({
+        owner_id: ownerId,
+        sale_id: data.id,
+        amount: paid
+      });
+      if (result.error) {
+        msg('تم تسجيل البيع لكن تعذر تسجيل الدفعة الأولى. سجّلها من قسم الأقساط.');
+        await loadData();
+        return;
+      }
+    }
+
+    ['sell', 'down', 'customer', 'customerPhone'].forEach(id => document.getElementById(id).value = '');
+    document.getElementById('saleType').value = 'cash';
+    toggleInstallment();
+    msg('تم تسجيل البيع بنجاح');
+    await loadData();
+  }
+
+  async function addPayment() {
+    const db = getClient();
+    const ownerId = await getCurrentUserId();
+    if (!ownerId) { msg('انتهت الجلسة، يرجى تسجيل الدخول مرة أخرى'); return; }
+
+    const saleId = document.getElementById('paymentSale').value;
+    const amount = Number(document.getElementById('paymentAmount').value);
+    const sale = sales.find(s => String(s.id) === String(saleId));
+
+    if (!sale || amount <= 0) { msg('اختر عملية بيع وأدخل مبلغاً صحيحاً'); return; }
+
+    const paid = payments.filter(p => String(p.sale_id) === String(saleId)).reduce((a, p) => a + Number(p.amount), 0);
+    const remaining = Number(sale.sale_price) - paid;
+
+    if (amount > remaining) { msg('المبلغ أكبر من الدين المتبقي: ' + money(remaining)); return; }
+
+    const { error } = await db.from('payments').insert({
+      owner_id: ownerId,
+      sale_id: sale.id,
+      amount
+    });
+    if (error) { msg('تعذر تسجيل الدفعة: ' + error.message); return; }
+
+    document.getElementById('paymentAmount').value = '';
+    msg('تم تسجيل الدفعة');
+    await loadData();
+  }
+
+  async function moveCapital() {
+    const db = getClient();
+    const ownerId = await getCurrentUserId();
+    if (!ownerId) { msg('انتهت الجلسة، يرجى تسجيل الدخول مرة أخرى'); return; }
+
+    const amount = Number(document.getElementById('capitalAmount').value);
+    const type = document.getElementById('capitalType').value;
+    const total = movements.reduce((a, m) => a + (m.movement_type === 'add' ? Number(m.amount) : -Number(m.amount)), 0);
+
+    if (amount <= 0) { msg('أدخل مبلغاً صحيحاً'); return; }
+    if (type === 'withdraw' && amount > total) { msg('المبلغ أكبر من رأس المال المسجل'); return; }
+
+    const { error } = await db.from('capital_movements').insert({
+      owner_id: ownerId,
+      amount,
+      movement_type: type
+    });
+    if (error) { msg('تعذر حفظ الحركة: ' + error.message); return; }
+
+    document.getElementById('capitalAmount').value = '';
+    msg('تم حفظ حركة رأس المال');
+    await loadData();
+  }
+
+  // 7. عرض البيانات في الواجهة
+  function render() {
+    const capital = movements.reduce((a, m) => a + (m.movement_type === 'add' ? Number(m.amount) : -Number(m.amount)), 0);
+    const profit = sales.reduce((a, s) => {
+      const phone = phones.find(p => String(p.id) === String(s.phone_id));
+      return a + (phone ? Number(s.sale_price) - Number(phone.purchase_price) : 0);
+    }, 0);
+    const paidBySale = id => payments.filter(p => String(p.sale_id) === String(id)).reduce((a, p) => a + Number(p.amount), 0);
+    const debts = sales.reduce((a, s) => a + Math.max(0, Number(s.sale_price) - paidBySale(s.id)), 0);
+    const available = phones.filter(isAvailablePhone);
+
+    document.getElementById('capital').textContent = money(capital);
+    document.getElementById('profit').textContent = money(profit);
+    document.getElementById('stock').textContent = available.length;
+    document.getElementById('debts').textContent = money(debts);
+
+    document.getElementById('phoneSelect').innerHTML =
+      available.map(p => `<option value="${esc(p.id)}">${esc(p.model)} - ${esc(p.imei)}</option>`).join('') || '<option value="">لا توجد أجهزة</option>';
+
+    document.getElementById('phoneList').innerHTML =
+      available.map(p => `<div class="item"><b>${esc(p.model)}</b><div class="muted">${esc(p.imei)} · ${esc(p.color)} · ${esc(p.storage)} · ${esc(p.condition)}</div>البطارية: ${p.battery ?? '—'}%<br>الشراء: ${money(p.purchase_price)}</div>`).join('') || '<div class="empty">لا توجد أجهزة متوفرة</div>';
+
+    document.getElementById('salesList').innerHTML = sales.map(s => {
+      const phone = phones.find(p => String(p.id) === String(s.phone_id));
+      const paid = paidBySale(s.id);
+      const cost = phone ? Number(phone.purchase_price) : 0;
+      const dateStr = s.sale_date ? new Date(s.sale_date).toLocaleDateString('ar-IQ') : '';
+      return `<div class="item"><b>${esc(phone?.model || 'جهاز')}</b><div class="muted">${esc(dateStr)} · ${s.sale_type === 'cash' ? 'نقدي' : 'أقساط'} · ${esc(s.customer_name || '')}</div>البيع: ${money(s.sale_price)}<br>الربح: <span class="green">${money(Number(s.sale_price) - cost)}</span><div class="muted">المستلم: ${money(paid)} · المتبقي: ${money(Math.max(0, Number(s.sale_price) - paid))}</div></div>`;
+    }).join('') || '<div class="empty">لا توجد مبيعات</div>';
+
+    const debtSales = sales.filter(s => Number(s.sale_price) - paidBySale(s.id) > 0);
+
+    document.getElementById('paymentSale').innerHTML =
+      debtSales.map(s => `<option value="${esc(s.id)}">${esc(s.customer_name || 'زبون')} — ${money(Number(s.sale_price) - paidBySale(s.id))}</option>`).join('') || '<option value="">لا توجد ديون</option>';
+
+    document.getElementById('debtList').innerHTML =
+      debtSales.map(s => `<div class="item"><b>${esc(s.customer_name || 'زبون')}</b><div class="muted">${esc(s.customer_phone || '')}</div>قيمة البيع: ${money(s.sale_price)}<br>المتبقي: <b>${money(Number(s.sale_price) - paidBySale(s.id))}</b></div>`).join('') || '<div class="empty">لا توجد ديون متبقية</div>';
+
+    document.getElementById('capitalList').innerHTML =
+      movements.map(m => {
+        const dateStr = m.movement_date ? new Date(m.movement_date).toLocaleDateString('ar-IQ') : '';
+        return `<div class="item">${m.movement_type === 'add' ? 'إضافة رأس مال' : 'سحب من رأس المال'}: <b>${money(m.amount)}</b><div class="muted">${esc(dateStr)}</div></div>`;
+      }).join('') || '<div class="empty">لا توجد حركات</div>';
+
+    document.getElementById('recent').innerHTML =
+      sales.slice(0, 5).map(s => {
+        const phone = phones.find(p => String(p.id) === String(s.phone_id));
+        const profitVal = Number(s.sale_price) - (Number(phone?.purchase_price) || 0);
+        return `<div class="item">${esc(phone?.model || 'جهاز')} — ربح ${money(profitVal)}</div>`;
+      }).join('') || '<div class="empty">لا توجد عمليات حتى الآن</div>';
+  }
+
+  // 8. التحقق من الجلسة بعد اكتمال تحميل الصفحة بالكامل
+  window.addEventListener('DOMContentLoaded', () => {
+    try {
+      const db = getClient();
+      db.auth.getSession().then(({ data }) => {
+        if (data?.session) startApp();
+      });
+    } catch (e) {
+      document.getElementById('loginMsg').textContent = e.message;
+    }
   });
-  if(result.error){
-   msg('تم تسجيل البيع لكن تعذر تسجيل الدفعة الأولى. سجّلها من قسم الأقساط.');
-   await loadData();
-   return;
-  }
- }
-
- ['sell','down','customer','customerPhone'].forEach(id=>document.getElementById(id).value='');
- document.getElementById('saleType').value='cash';
- toggleInstallment();
- msg('تم تسجيل البيع بنجاح');
- await loadData();
-}
-
-async function addPayment(){
- const ownerId=await getCurrentUserId();
- if(!ownerId){msg('انتهت الجلسة، يرجى تسجيل الدخول مرة أخرى');return;}
-
- const saleId=document.getElementById('paymentSale').value;
- const amount=Number(document.getElementById('paymentAmount').value);
- const sale=sales.find(s=>String(s.id)===String(saleId));
-
- if(!sale||amount<=0){msg('اختر عملية بيع وأدخل مبلغاً صحيحاً');return;}
-
- const paid=payments.filter(p=>String(p.sale_id)===String(saleId)).reduce((a,p)=>a+Number(p.amount),0);
- const remaining=Number(sale.sale_price)-paid;
-
- if(amount>remaining){msg('المبلغ أكبر من الدين المتبقي: '+money(remaining));return;}
-
- const {error}=await client.from('payments').insert({
-  owner_id:ownerId,
-  sale_id:sale.id,
-  amount
- });
- if(error){msg('تعذر تسجيل الدفعة: '+error.message);return;}
-
- document.getElementById('paymentAmount').value='';
- msg('تم تسجيل الدفعة');
- await loadData();
-}
-
-async function moveCapital(){
- const ownerId=await getCurrentUserId();
- if(!ownerId){msg('انتهت الجلسة، يرجى تسجيل الدخول مرة أخرى');return;}
-
- const amount=Number(document.getElementById('capitalAmount').value);
- const type=document.getElementById('capitalType').value;
- const total=movements.reduce((a,m)=>a+(m.movement_type==='add'?Number(m.amount):-Number(m.amount)),0);
-
- if(amount<=0){msg('أدخل مبلغاً صحيحاً');return;}
- if(type==='withdraw'&&amount>total){msg('المبلغ أكبر من رأس المال المسجل');return;}
-
- const {error}=await client.from('capital_movements').insert({
-  owner_id:ownerId,
-  amount,
-  movement_type:type
- });
- if(error){msg('تعذر حفظ الحركة: '+error.message);return;}
-
- document.getElementById('capitalAmount').value='';
- msg('تم حفظ حركة رأس المال');
- await loadData();
-}
-
-function render(){
- const capital=movements.reduce((a,m)=>a+(m.movement_type==='add'?Number(m.amount):-Number(m.amount)),0);
- const profit=sales.reduce((a,s)=>{
-  const phone=phones.find(p=>String(p.id)===String(s.phone_id));
-  return a+(phone?Number(s.sale_price)-Number(phone.purchase_price):0);
- },0);
- const paidBySale=id=>payments.filter(p=>String(p.sale_id)===String(id)).reduce((a,p)=>a+Number(p.amount),0);
- const debts=sales.reduce((a,s)=>a+Math.max(0,Number(s.sale_price)-paidBySale(s.id)),0);
- const available=phones.filter(isAvailablePhone);
-
- document.getElementById('capital').textContent=money(capital);
- document.getElementById('profit').textContent=money(profit);
- document.getElementById('stock').textContent=available.length;
- document.getElementById('debts').textContent=money(debts);
-
- document.getElementById('phoneSelect').innerHTML=
-  available.map(p=>`<option value="${esc(p.id)}">${esc(p.model)} - ${esc(p.imei)}</option>`).join('')||'<option value="">لا توجد أجهزة</option>';
-
- document.getElementById('phoneList').innerHTML=
-  available.map(p=>`<div class="item"><b>${esc(p.model)}</b><div class="muted">${esc(p.imei)} · ${esc(p.color)} · ${esc(p.storage)} · ${esc(p.condition)}</div>البطارية: ${p.battery??'—'}%<br>الشراء: ${money(p.purchase_price)}</div>`).join('')||'<div class="empty">لا توجد أجهزة متوفرة</div>';
-
- document.getElementById('salesList').innerHTML=sales.map(s=>{
-  const phone=phones.find(p=>String(p.id)===String(s.phone_id));
-  const paid=paidBySale(s.id);
-  const cost=phone?Number(phone.purchase_price):0;
-  const dateStr=s.sale_date?new Date(s.sale_date).toLocaleDateString('ar-IQ'):'';
-  return `<div class="item"><b>${esc(phone?.model||'جهاز')}</b><div class="muted">${esc(dateStr)} · ${s.sale_type==='cash'?'نقدي':'أقساط'} · ${esc(s.customer_name||'')}</div>البيع: ${money(s.sale_price)}<br>الربح: <span class="green">${money(Number(s.sale_price)-cost)}</span><div class="muted">المستلم: ${money(paid)} · المتبقي: ${money(Math.max(0,Number(s.sale_price)-paid))}</div></div>`;
- }).join('')||'<div class="empty">لا توجد مبيعات</div>';
-
- const debtSales=sales.filter(s=>Number(s.sale_price)-paidBySale(s.id)>0);
-
- document.getElementById('paymentSale').innerHTML=
-  debtSales.map(s=>`<option value="${esc(s.id)}">${esc(s.customer_name||'زبون')} — ${money(Number(s.sale_price)-paidBySale(s.id))}</option>`).join('')||'<option value="">لا توجد ديون</option>';
-
- document.getElementById('debtList').innerHTML=
-  debtSales.map(s=>`<div class="item"><b>${esc(s.customer_name||'زبون')}</b><div class="muted">${esc(s.customer_phone||'')}</div>قيمة البيع: ${money(s.sale_price)}<br>المتبقي: <b>${money(Number(s.sale_price)-paidBySale(s.id))}</b></div>`).join('')||'<div class="empty">لا توجد ديون متبقية</div>';
-
- document.getElementById('capitalList').innerHTML=
-  movements.map(m=>{
-   const dateStr=m.movement_date?new Date(m.movement_date).toLocaleDateString('ar-IQ'):'';
-   return `<div class="item">${m.movement_type==='add'?'إضافة رأس مال':'سحب من رأس المال'}: <b>${money(m.amount)}</b><div class="muted">${esc(dateStr)}</div></div>`;
-  }).join('')||'<div class="empty">لا توجد حركات</div>';
-
- document.getElementById('recent').innerHTML=
-  sales.slice(0,5).map(s=>{
-   const phone=phones.find(p=>String(p.id)===String(s.phone_id));
-   const profitVal=Number(s.sale_price)-(Number(phone?.purchase_price)||0);
-   return `<div class="item">${esc(phone?.model||'جهاز')} — ربح ${money(profitVal)}</div>`;
-  }).join('')||'<div class="empty">لا توجد عمليات حتى الآن</div>';
-}
-
-client.auth.getSession().then(({data})=>{if(data.session)startApp()});
 </script>
 </body>
 </html>
