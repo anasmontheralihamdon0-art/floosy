@@ -1,0 +1,150 @@
+
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>فلوسي | إدارة محل الموبايلات</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f4f6fa;color:#172033;font-family:Arial,sans-serif}
+header{background:#172b4d;color:white;padding:24px 18px 30px;border-radius:0 0 25px 25px}
+header h1{margin:0;font-size:27px}
+header p{color:#cbd5e1;margin:7px 0 0;font-size:13px}
+main{padding:16px;max-width:650px;margin:auto}
+.cards{display:grid;grid-template-columns:1fr 1fr;gap:11px}
+.card{background:white;border-radius:16px;padding:17px;box-shadow:0 3px 12px #1720330a}
+.card small{color:#718096}
+.card strong{display:block;font-size:20px;margin-top:10px}
+.green{color:#15966b}
+.blue{color:#2875d7}
+nav{display:flex;overflow:auto;gap:8px;margin:20px 0}
+nav button{white-space:nowrap;border:0;background:white;padding:12px 16px;border-radius:12px;color:#475569}
+nav button.active{background:#172b4d;color:white}
+section{display:none}
+section.active{display:block}
+.panel{background:white;border-radius:16px;padding:18px;margin-bottom:14px}
+h2{font-size:18px;margin:0 0 15px}
+input,select{width:100%;padding:13px;margin:6px 0 12px;border:1px solid #dce2eb;border-radius:10px;font-size:15px;background:white}
+label{font-size:13px;color:#526176}
+.action{background:#172b4d;color:white;border:0;padding:14px;border-radius:11px;width:100%;font-size:15px}
+.item{padding:13px 0;border-bottom:1px solid #edf0f4}
+.item:last-child{border:0}
+.muted{font-size:12px;color:#8290a3;margin-top:5px}
+.empty{text-align:center;color:#94a3b8;padding:25px}
+</style>
+</head>
+<body>
+<header>
+<h1>فلوسي 💰</h1>
+<p>إدارة محل الموبايلات والمبيعات والأرباح</p>
+</header>
+<main>
+<div class="cards">
+<div class="card"><small>رأس المال</small><strong id="capital">0 د.ع</strong></div>
+<div class="card"><small>الأرباح المحققة</small><strong class="green" id="profit">0 د.ع</strong></div>
+<div class="card"><small>الأجهزة بالمخزن</small><strong class="blue" id="stock">0</strong></div>
+<div class="card"><small>الديون المتبقية</small><strong id="debts">0 د.ع</strong></div>
+</div>
+
+<nav>
+<button class="active" onclick="show('home',this)">الرئيسية</button>
+<button onclick="show('phones',this)">الأجهزة</button>
+<button onclick="show('sales',this)">المبيعات</button>
+<button onclick="show('capitalPage',this)">رأس المال</button>
+</nav>
+
+<section id="home" class="active">
+<div class="panel">
+<h2>آخر العمليات</h2>
+<div id="recent" class="empty">لا توجد عمليات حتى الآن</div>
+</div>
+</section>
+
+<section id="phones">
+<div class="panel">
+<h2>إضافة جهاز جديد</h2>
+<label>IMEI</label><input id="imei" placeholder="رقم الجهاز">
+<label>اسم الجهاز</label><input id="model" placeholder="مثلاً iPhone 15 Pro Max">
+<label>اللون</label><input id="color" placeholder="اللون">
+<label>السعة</label><input id="storage" placeholder="256GB">
+<label>نسبة البطارية</label><input id="battery" type="number" placeholder="95">
+<label>سعر الشراء بالدينار</label><input id="buy" type="number" placeholder="السعر">
+<button class="action" onclick="addPhone()">إضافة الجهاز</button>
+</div>
+<div class="panel"><h2>المخزون</h2><div id="phoneList" class="empty">لا توجد أجهزة</div></div>
+</section>
+
+<section id="sales">
+<div class="panel">
+<h2>تسجيل عملية بيع</h2>
+<label>اختر الجهاز</label><select id="phoneSelect"></select>
+<label>سعر البيع بالدينار</label><input id="sell" type="number" placeholder="السعر">
+<label>طريقة البيع</label>
+<select id="saleType" onchange="document.getElementById('installmentFields').style.display=this.value==='installment'?'block':'none'">
+<option value="cash">نقداً</option><option value="installment">أقساط</option>
+</select>
+<div id="installmentFields" style="display:none">
+<label>الدفعة الأولى</label><input id="down" type="number" placeholder="المبلغ">
+<label>اسم الزبون</label><input id="customer" placeholder="اسم الزبون">
+</div>
+<button class="action" onclick="sellPhone()">تأكيد البيع</button>
+</div>
+<div class="panel"><h2>سجل المبيعات</h2><div id="salesList" class="empty">لا توجد مبيعات</div></div>
+</section>
+
+<section id="capitalPage">
+<div class="panel">
+<h2>إدارة رأس المال</h2>
+<label>المبلغ</label><input id="capitalAmount" type="number" placeholder="المبلغ بالدينار">
+<label>نوع الحركة</label><select id="capitalType"><option value="add">إضافة رأس مال</option><option value="withdraw">سحب من رأس المال</option></select>
+<button class="action" onclick="moveCapital()">تسجيل الحركة</button>
+</div>
+<div class="panel"><h2>حركات رأس المال</h2><div id="capitalList" class="empty">لا توجد حركات</div></div>
+</section>
+</main>
+<script>
+const KEY='floosy_demo_v1';
+let db=JSON.parse(localStorage.getItem(KEY)||'{"phones":[],"sales":[],"capital":0,"movements":[]}');
+const money=n=>Number(n||0).toLocaleString('en-US')+' د.ع';
+const save=()=>{localStorage.setItem(KEY,JSON.stringify(db));render()};
+function show(id,btn){document.querySelectorAll('section').forEach(s=>s.classList.remove('active'));document.getElementById(id).classList.add('active');document.querySelectorAll('nav button').forEach(b=>b.classList.remove('active'));btn.classList.add('active')}
+function addPhone(){
+let p={id:Date.now(),imei:imei.value.trim(),model:model.value.trim(),color:color.value,storage:storage.value,battery:battery.value,buy:+buy.value,status:'available'};
+if(!p.imei||!p.model||!p.buy){alert('أكمل رقم IMEI واسم الجهاز وسعر الشراء');return}
+if(db.phones.some(x=>x.imei===p.imei)){alert('هذا الجهاز مسجل مسبقاً');return}
+db.phones.push(p);save();['imei','model','color','storage','battery','buy'].forEach(x=>document.getElementById(x).value='');alert('تمت إضافة الجهاز');
+}
+function sellPhone(){
+let p=db.phones.find(x=>x.id===Number(phoneSelect.value)&&x.status==='available');
+let price=+sell.value;
+if(!p||price<=0){alert('اختر جهازاً وأدخل سعر البيع');return}
+let type=saleType.value,paid=type==='cash'?price:+down.value;
+if(paid<0||paid>price){alert('تحقق من مبلغ الدفعة الأولى');return}
+if(type==='installment'&&!customer.value.trim()){alert('أدخل اسم الزبون');return}
+let s={id:Date.now(),phoneId:p.id,model:p.model,buy:p.buy,price,paid,type,customer:customer.value,date:new Date().toLocaleDateString('ar-IQ')};
+p.status='sold';db.sales.unshift(s);save();sell.value='';down.value='';customer.value='';alert('تم تسجيل البيع');
+}
+function moveCapital(){
+let amount=+capitalAmount.value,type=capitalType.value;
+if(amount<=0){alert('أدخل مبلغاً صحيحاً');return}
+if(type==='withdraw'&&amount>db.capital){alert('المبلغ أكبر من رأس المال');return}
+db.capital+=type==='add'?amount:-amount;
+db.movements.unshift({amount,type,date:new Date().toLocaleDateString('ar-IQ')});
+capitalAmount.value='';save();
+}
+function render(){
+document.getElementById('capital').textContent=money(db.capital);
+document.getElementById('profit').textContent=money(db.sales.reduce((a,s)=>a+s.price-s.buy,0));
+document.getElementById('stock').textContent=db.phones.filter(p=>p.status==='available').length;
+document.getElementById('debts').textContent=money(db.sales.reduce((a,s)=>a+s.price-s.paid,0));
+document.getElementById('phoneList').innerHTML=db.phones.filter(p=>p.status==='available').map(p=>`<div class="item"><b>${p.model}</b><div class="muted">${p.imei} · ${p.color} · ${p.storage}</div><b>${money(p.buy)}</b></div>`).join('')||'<div class="empty">لا توجد أجهزة</div>';
+document.getElementById('phoneSelect').innerHTML=db.phones.filter(p=>p.status==='available').map(p=>`<option value="${p.id}">${p.model} - ${p.imei}</option>`).join('');
+document.getElementById('salesList').innerHTML=db.sales.map(s=>`<div class="item"><b>${s.model}</b><div class="muted">${s.date} · ${s.type==='cash'?'نقدي':'أقساط'} · ${s.customer||''}</div>البيع: ${money(s.price)} | الربح: <span class="green">${money(s.price-s.buy)}</span><div class="muted">المتبقي: ${money(s.price-s.paid)}</div></div>`).join('')||'<div class="empty">لا توجد مبيعات</div>';
+document.getElementById('capitalList').innerHTML=db.movements.map(m=>`<div class="item">${m.type==='add'?'إضافة':'سحب'}: ${money(m.amount)}<div class="muted">${m.date}</div></div>`).join('')||'<div class="empty">لا توجد حركات</div>';
+document.getElementById('recent').innerHTML=db.sales.slice(0,5).map(s=>`<div class="item">${s.model} — ربح ${money(s.price-s.buy)}</div>`).join('')||'لا توجد عمليات حتى الآن';
+}
+render();
+</script>
+</body>
+</html>
