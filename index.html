@@ -28,7 +28,6 @@
     input, select { width: 100%; padding: 13px; margin: 6px 0 12px; border: 1px solid #dce2eb; border-radius: 10px; font-size: 15px; background: white; }
     button.action { background: #172b4d; color: white; border: 0; padding: 14px; border-radius: 10px; width: 100%; font-size: 15px; cursor: pointer; }
     button.action:disabled { opacity: .65; cursor: not-allowed; }
-    button.secondary { background: #eaf0fa; color: #172b4d; border: 0; padding: 10px; border-radius: 9px; margin-top: 8px; cursor: pointer; }
     .item { padding: 13px 0; border-bottom: 1px solid #edf0f4; overflow-wrap: anywhere; }
     .item:last-child { border: 0; }
     .muted { font-size: 12px; color: #8290a3; margin-top: 5px; }
@@ -106,8 +105,10 @@
           <option value="جديد">جديد</option>
           <option value="مستعمل">مستعمل</option>
         </select>
+        <label for="purchaseDate">تاريخ الشراء</label>
+        <input id="purchaseDate" type="date">
         <label for="buy">سعر الشراء بالدينار</label>
-        <input id="buy" type="number" min="1" placeholder="سعر الشراء">
+        <input id="buy" class="money-input" type="text" inputmode="numeric" placeholder="مثال: 650,000">
         <button class="action" onclick="addPhone()">حفظ الجهاز</button>
       </div>
       <div class="panel">
@@ -121,8 +122,10 @@
         <h2>تسجيل عملية بيع</h2>
         <label for="phoneSelect">الجهاز</label>
         <select id="phoneSelect"></select>
+        <label for="saleDate">تاريخ البيع</label>
+        <input id="saleDate" type="date">
         <label for="sell">سعر البيع بالدينار</label>
-        <input id="sell" type="number" min="1" placeholder="سعر البيع">
+        <input id="sell" class="money-input" type="text" inputmode="numeric" placeholder="مثال: 700,000">
         <label for="saleType">طريقة البيع</label>
         <select id="saleType" onchange="toggleInstallment()">
           <option value="cash">نقداً</option>
@@ -130,7 +133,7 @@
         </select>
         <div id="installmentFields" style="display:none">
           <label for="down">الدفعة الأولى</label>
-          <input id="down" type="number" min="0" placeholder="الدفعة الأولى">
+          <input id="down" class="money-input" type="text" inputmode="numeric" placeholder="مثال: 200,000">
           <label for="customer">اسم الزبون</label>
           <input id="customer" placeholder="اسم الزبون">
           <label for="customerPhone">رقم الزبون</label>
@@ -149,8 +152,10 @@
         <h2>تسجيل دفعة قسط</h2>
         <label for="paymentSale">اختيار البيع</label>
         <select id="paymentSale"></select>
+        <label for="paymentDate">تاريخ الدفعة</label>
+        <input id="paymentDate" type="date">
         <label for="paymentAmount">المبلغ المستلم بالدينار</label>
-        <input id="paymentAmount" type="number" min="1" placeholder="المبلغ">
+        <input id="paymentAmount" class="money-input" type="text" inputmode="numeric" placeholder="مثال: 100,000">
         <button class="action" onclick="addPayment()">تسجيل الدفعة</button>
       </div>
       <div class="panel">
@@ -162,8 +167,10 @@
     <section id="capitalPage">
       <div class="panel">
         <h2>إدارة رأس المال</h2>
+        <label for="capitalDate">تاريخ الحركة</label>
+        <input id="capitalDate" type="date">
         <label for="capitalAmount">المبلغ بالدينار</label>
-        <input id="capitalAmount" type="number" min="1" placeholder="المبلغ">
+        <input id="capitalAmount" class="money-input" type="text" inputmode="numeric" placeholder="مثال: 1,000,000">
         <label for="capitalType">نوع الحركة</label>
         <select id="capitalType">
           <option value="add">إضافة رأس مال</option>
@@ -193,10 +200,38 @@
   let movements = [];
 
   const money = n => Number(n || 0).toLocaleString('en-US') + ' د.ع';
+  const parseNum = val => Number(String(val ?? '').replace(/[^0-9]/g, ''));
+  const formatNumInput = val => {
+    const num = parseNum(val);
+    return num ? num.toLocaleString('en-US') : '';
+  };
+  const todayISO = () => new Date().toISOString().slice(0, 10);
+  const toIsoTimestamp = dateStr => {
+    if (!dateStr) return new Date().toISOString();
+    const nowTime = new Date().toTimeString().slice(0, 8);
+    return `${dateStr}T${nowTime}`;
+  };
+  const formatDateAr = iso => iso ? new Date(iso).toLocaleDateString('ar-IQ') : '—';
+
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({
     '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
   }[c]));
   const msg = s => alert(s);
+
+  function setDefaultDates() {
+    const today = todayISO();
+    ['purchaseDate', 'saleDate', 'paymentDate', 'capitalDate'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el && !el.value) el.value = today;
+    });
+  }
+
+  document.addEventListener('input', e => {
+    if (e.target.classList && e.target.classList.contains('money-input')) {
+      const raw = parseNum(e.target.value);
+      e.target.value = raw ? raw.toLocaleString('en-US') : '';
+    }
+  });
 
   function requireClient() {
     if (!client) {
@@ -267,6 +302,7 @@
     const sb = requireClient();
     document.getElementById('login').style.display = 'none';
     document.getElementById('app').style.display = 'block';
+    setDefaultDates();
 
     const { data } = await sb.auth.getUser();
     const emailText = data?.user?.email ? ` (${data.user.email})` : '';
@@ -303,6 +339,7 @@
     document.getElementById(id).classList.add('active');
     document.querySelectorAll('nav button').forEach(x => x.classList.remove('active'));
     if (btn) btn.classList.add('active');
+    setDefaultDates();
   }
 
   function toggleInstallment() {
@@ -316,6 +353,9 @@
     if (!ownerId) { msg('انتهت الجلسة، يرجى تسجيل الدخول مرة أخرى'); return; }
 
     const batteryVal = document.getElementById('battery').value;
+    const buyPrice = parseNum(document.getElementById('buy').value);
+    const pDate = document.getElementById('purchaseDate').value || todayISO();
+
     const v = {
       owner_id: ownerId,
       imei: document.getElementById('imei').value.trim(),
@@ -324,17 +364,28 @@
       storage: document.getElementById('storage').value.trim(),
       battery: batteryVal === '' ? null : Number(batteryVal),
       condition: document.getElementById('condition').value,
-      purchase_price: Number(document.getElementById('buy').value),
+      purchase_price: buyPrice,
+      purchase_date: pDate,
+      created_at: toIsoTimestamp(pDate),
       status: 'available'
     };
 
     if (!v.imei || !v.model || !v.purchase_price) { msg('أكمل IMEI والموديل وسعر الشراء'); return; }
     if (v.battery !== null && (v.battery < 0 || v.battery > 100)) { msg('تحقق من نسبة البطارية'); return; }
 
-    const { error } = await sb.from('phones').insert(v);
+    let { error } = await sb.from('phones').insert(v);
+
+    // إذا كان جدول phones لا يحتوي عمود purchase_date، نعيد المحاولة بدونه
+    if (error && String(error.message || '').includes('purchase_date')) {
+      const { purchase_date, ...fallbackData } = v;
+      const retry = await sb.from('phones').insert(fallbackData);
+      error = retry.error;
+    }
+
     if (error) { msg('لم تتم الإضافة: ' + error.message); return; }
 
     ['imei', 'model', 'color', 'storage', 'battery', 'buy'].forEach(id => document.getElementById(id).value = '');
+    document.getElementById('purchaseDate').value = todayISO();
     msg('تم حفظ الجهاز');
     await loadData();
   }
@@ -346,12 +397,14 @@
 
     const phoneId = document.getElementById('phoneSelect').value;
     const phone = phones.find(p => String(p.id) === String(phoneId));
-    const price = Number(document.getElementById('sell').value);
+    const price = parseNum(document.getElementById('sell').value);
     const type = document.getElementById('saleType').value;
-    const paid = type === 'cash' ? price : Number(document.getElementById('down').value || 0);
+    const paid = type === 'cash' ? price : parseNum(document.getElementById('down').value);
     const customer = document.getElementById('customer').value.trim();
+    const sDate = toIsoTimestamp(document.getElementById('saleDate').value || todayISO());
 
-    if (!phone || price <= 0) { msg('اختر جهازاً وأدخل سعر البيع'); return; }
+    if (!phone || !isAvailablePhone(phone)) { msg('اختر جهازاً متوفراً في المخزن'); return; }
+    if (price <= 0) { msg('أدخل سعر البيع'); return; }
     if (paid < 0 || paid > price) { msg('الدفعة الأولى غير صحيحة'); return; }
     if (type === 'installment' && !customer) { msg('أدخل اسم الزبون'); return; }
 
@@ -360,6 +413,7 @@
       phone_id: phone.id,
       sale_price: price,
       sale_type: type,
+      sale_date: sDate,
       customer_name: customer || null,
       customer_phone: document.getElementById('customerPhone').value.trim() || null
     }).select().single();
@@ -375,7 +429,8 @@
       const result = await sb.from('payments').insert({
         owner_id: ownerId,
         sale_id: data.id,
-        amount: paid
+        amount: paid,
+        payment_date: sDate
       });
       if (result.error) {
         msg('تم تسجيل البيع لكن تعذر تسجيل الدفعة الأولى. سجّلها من قسم الأقساط.');
@@ -385,6 +440,7 @@
     }
 
     ['sell', 'down', 'customer', 'customerPhone'].forEach(id => document.getElementById(id).value = '');
+    document.getElementById('saleDate').value = todayISO();
     document.getElementById('saleType').value = 'cash';
     toggleInstallment();
     msg('تم تسجيل البيع بنجاح');
@@ -397,8 +453,9 @@
     if (!ownerId) { msg('انتهت الجلسة، يرجى تسجيل الدخول مرة أخرى'); return; }
 
     const saleId = document.getElementById('paymentSale').value;
-    const amount = Number(document.getElementById('paymentAmount').value);
+    const amount = parseNum(document.getElementById('paymentAmount').value);
     const sale = sales.find(s => String(s.id) === String(saleId));
+    const pDate = toIsoTimestamp(document.getElementById('paymentDate').value || todayISO());
 
     if (!sale || amount <= 0) { msg('اختر عملية بيع وأدخل مبلغاً صحيحاً'); return; }
 
@@ -410,11 +467,13 @@
     const { error } = await sb.from('payments').insert({
       owner_id: ownerId,
       sale_id: sale.id,
-      amount
+      amount,
+      payment_date: pDate
     });
     if (error) { msg('تعذر تسجيل الدفعة: ' + error.message); return; }
 
     document.getElementById('paymentAmount').value = '';
+    document.getElementById('paymentDate').value = todayISO();
     msg('تم تسجيل الدفعة');
     await loadData();
   }
@@ -424,9 +483,10 @@
     const ownerId = await getCurrentUserId();
     if (!ownerId) { msg('انتهت الجلسة، يرجى تسجيل الدخول مرة أخرى'); return; }
 
-    const amount = Number(document.getElementById('capitalAmount').value);
+    const amount = parseNum(document.getElementById('capitalAmount').value);
     const type = document.getElementById('capitalType').value;
     const total = movements.reduce((a, m) => a + (m.movement_type === 'add' ? Number(m.amount) : -Number(m.amount)), 0);
+    const mDate = toIsoTimestamp(document.getElementById('capitalDate').value || todayISO());
 
     if (amount <= 0) { msg('أدخل مبلغاً صحيحاً'); return; }
     if (type === 'withdraw' && amount > total) { msg('المبلغ أكبر من رأس المال المسجل'); return; }
@@ -434,11 +494,13 @@
     const { error } = await sb.from('capital_movements').insert({
       owner_id: ownerId,
       amount,
-      movement_type: type
+      movement_type: type,
+      movement_date: mDate
     });
     if (error) { msg('تعذر حفظ الحركة: ' + error.message); return; }
 
     document.getElementById('capitalAmount').value = '';
+    document.getElementById('capitalDate').value = todayISO();
     msg('تم حفظ حركة رأس المال');
     await loadData();
   }
@@ -462,14 +524,18 @@
       available.map(p => `<option value="${esc(p.id)}">${esc(p.model)} - ${esc(p.imei)}</option>`).join('') || '<option value="">لا توجد أجهزة</option>';
 
     document.getElementById('phoneList').innerHTML =
-      available.map(p => `<div class="item"><b>${esc(p.model)}</b><div class="muted">${esc(p.imei)} · ${esc(p.color)} · ${esc(p.storage)} · ${esc(p.condition)}</div>البطارية: ${p.battery ?? '—'}%<br>الشراء: ${money(p.purchase_price)}</div>`).join('') || '<div class="empty">لا توجد أجهزة متوفرة</div>';
+      available.map(p => {
+        const buyDate = p.purchase_date || p.created_at;
+        return `<div class="item"><b>${esc(p.model)}</b><div class="muted">${esc(p.imei)} · ${esc(p.color)} · ${esc(p.storage)} · ${esc(p.condition)}</div><div class="muted">تاريخ الشراء: ${esc(formatDateAr(buyDate))}</div>البطارية: ${p.battery ?? '—'}%<br>الشراء: ${money(p.purchase_price)}</div>`;
+      }).join('') || '<div class="empty">لا توجد أجهزة متوفرة</div>';
 
     document.getElementById('salesList').innerHTML = sales.map(s => {
       const phone = phones.find(p => String(p.id) === String(s.phone_id));
       const paid = paidBySale(s.id);
       const cost = phone ? Number(phone.purchase_price) : 0;
-      const dateStr = s.sale_date ? new Date(s.sale_date).toLocaleDateString('ar-IQ') : '';
-      return `<div class="item"><b>${esc(phone?.model || 'جهاز')}</b><div class="muted">${esc(dateStr)} · ${s.sale_type === 'cash' ? 'نقدي' : 'أقساط'} · ${esc(s.customer_name || '')}</div>البيع: ${money(s.sale_price)}<br>الربح: <span class="green">${money(Number(s.sale_price) - cost)}</span><div class="muted">المستلم: ${money(paid)} · المتبقي: ${money(Math.max(0, Number(s.sale_price) - paid))}</div></div>`;
+      const saleDateStr = formatDateAr(s.sale_date);
+      const buyDateStr = phone ? formatDateAr(phone.purchase_date || phone.created_at) : '—';
+      return `<div class="item"><b>${esc(phone?.model || 'جهاز')}</b><div class="muted">تاريخ البيع: ${esc(saleDateStr)} · تاريخ الشراء: ${esc(buyDateStr)} · ${s.sale_type === 'cash' ? 'نقدي' : 'أقساط'} · ${esc(s.customer_name || '')}</div>البيع: ${money(s.sale_price)}<br>الربح: <span class="green">${money(Number(s.sale_price) - cost)}</span><div class="muted">المستلم: ${money(paid)} · المتبقي: ${money(Math.max(0, Number(s.sale_price) - paid))}</div></div>`;
     }).join('') || '<div class="empty">لا توجد مبيعات</div>';
 
     const debtSales = sales.filter(s => Number(s.sale_price) - paidBySale(s.id) > 0);
@@ -478,19 +544,16 @@
       debtSales.map(s => `<option value="${esc(s.id)}">${esc(s.customer_name || 'زبون')} — ${money(Number(s.sale_price) - paidBySale(s.id))}</option>`).join('') || '<option value="">لا توجد ديون</option>';
 
     document.getElementById('debtList').innerHTML =
-      debtSales.map(s => `<div class="item"><b>${esc(s.customer_name || 'زبون')}</b><div class="muted">${esc(s.customer_phone || '')}</div>قيمة البيع: ${money(s.sale_price)}<br>المتبقي: <b>${money(Number(s.sale_price) - paidBySale(s.id))}</b></div>`).join('') || '<div class="empty">لا توجد ديون متبقية</div>';
+      debtSales.map(s => `<div class="item"><b>${esc(s.customer_name || 'زبون')}</b><div class="muted">${esc(s.customer_phone || '')} · تاريخ البيع: ${esc(formatDateAr(s.sale_date))}</div>قيمة البيع: ${money(s.sale_price)}<br>المتبقي: <b>${money(Number(s.sale_price) - paidBySale(s.id))}</b></div>`).join('') || '<div class="empty">لا توجد ديون متبقية</div>';
 
     document.getElementById('capitalList').innerHTML =
-      movements.map(m => {
-        const dateStr = m.movement_date ? new Date(m.movement_date).toLocaleDateString('ar-IQ') : '';
-        return `<div class="item">${m.movement_type === 'add' ? 'إضافة رأس مال' : 'سحب من رأس المال'}: <b>${money(m.amount)}</b><div class="muted">${esc(dateStr)}</div></div>`;
-      }).join('') || '<div class="empty">لا توجد حركات</div>';
+      movements.map(m => `<div class="item">${m.movement_type === 'add' ? 'إضافة رأس مال' : 'سحب من رأس المال'}: <b>${money(m.amount)}</b><div class="muted">التاريخ: ${esc(formatDateAr(m.movement_date))}</div></div>`).join('') || '<div class="empty">لا توجد حركات</div>';
 
     document.getElementById('recent').innerHTML =
       sales.slice(0, 5).map(s => {
         const phone = phones.find(p => String(p.id) === String(s.phone_id));
         const profitVal = Number(s.sale_price) - (Number(phone?.purchase_price) || 0);
-        return `<div class="item">${esc(phone?.model || 'جهاز')} — ربح ${money(profitVal)}</div>`;
+        return `<div class="item">${esc(phone?.model || 'جهاز')} — ربح ${money(profitVal)} <span class="muted">(${esc(formatDateAr(s.sale_date))})</span></div>`;
       }).join('') || '<div class="empty">لا توجد عمليات حتى الآن</div>';
   }
 
