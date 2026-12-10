@@ -180,45 +180,42 @@
 </div>
 
 <script>
-  // 1. الإعدادات والتهيئة الآمنة لـ Supabase
   const SUPABASE_URL = 'https://grgfvkfspbrycijzicfb.supabase.co';
   const SUPABASE_KEY = 'sb_publishable_JmVs5rcGtZz_1u9roGXifg_rm2UMmL6';
 
-  let sbClient = null;
+  const client = window.supabase
+    ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY)
+    : null;
+
   let phones = [];
   let sales = [];
   let payments = [];
   let movements = [];
 
-  function getClient() {
-    if (!sbClient) {
-      if (!window.supabase || !window.supabase.createClient) {
-        throw new Error('مكتبة الاتصال بالخادم لم تتحمل بعد. تأكد من اتصالك بالإنترنت وأعد تحميل الصفحة.');
-      }
-      sbClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
-    }
-    return sbClient;
-  }
-
-  // 2. دوال مساعدة
   const money = n => Number(n || 0).toLocaleString('en-US') + ' د.ع';
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({
     '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
   }[c]));
   const msg = s => alert(s);
 
+  function requireClient() {
+    if (!client) {
+      throw new Error('تعذر تحميل مكتبة Supabase. تأكد من الاتصال بالإنترنت وأعد تحميل الصفحة.');
+    }
+    return client;
+  }
+
   function isAvailablePhone(p) {
     return !p.status || p.status === 'available' || p.status === 'متوفر';
   }
 
   async function getCurrentUserId() {
-    const db = getClient();
-    const { data, error } = await db.auth.getUser();
+    const sb = requireClient();
+    const { data, error } = await sb.auth.getUser();
     if (error || !data?.user?.id) return null;
     return data.user.id;
   }
 
-  // 3. تسجيل الدخول والخروج
   async function login() {
     const msgEl = document.getElementById('loginMsg');
     const button = document.getElementById('loginBtn');
@@ -235,9 +232,9 @@
     msgEl.textContent = 'يرجى الانتظار...';
 
     try {
-      const db = getClient();
+      const sb = requireClient();
       const result = await Promise.race([
-        db.auth.signInWithPassword({ email, password }),
+        sb.auth.signInWithPassword({ email, password }),
         new Promise((_, reject) =>
           setTimeout(() => reject(new Error('انتهت مهلة الاتصال بعد 15 ثانية. تحقق من الإنترنت ثم أعد المحاولة.')), 15000)
         )
@@ -260,33 +257,31 @@
 
   async function logout() {
     try {
-      const db = getClient();
-      await db.auth.signOut();
+      if (client) await client.auth.signOut();
     } finally {
       location.reload();
     }
   }
 
   async function startApp() {
-    const db = getClient();
+    const sb = requireClient();
     document.getElementById('login').style.display = 'none';
     document.getElementById('app').style.display = 'block';
 
-    const { data } = await db.auth.getUser();
+    const { data } = await sb.auth.getUser();
     const emailText = data?.user?.email ? ` (${data.user.email})` : '';
     document.getElementById('welcome').textContent = 'مرحباً بك في فلوسي' + emailText;
 
     await loadData();
   }
 
-  // 4. جلب البيانات
   async function loadData() {
-    const db = getClient();
+    const sb = requireClient();
     const [p, s, pa, m] = await Promise.all([
-      db.from('phones').select('*').order('created_at', { ascending: false }),
-      db.from('sales').select('*').order('sale_date', { ascending: false }),
-      db.from('payments').select('*').order('payment_date', { ascending: false }),
-      db.from('capital_movements').select('*').order('movement_date', { ascending: false })
+      sb.from('phones').select('*').order('created_at', { ascending: false }),
+      sb.from('sales').select('*').order('sale_date', { ascending: false }),
+      sb.from('payments').select('*').order('payment_date', { ascending: false }),
+      sb.from('capital_movements').select('*').order('movement_date', { ascending: false })
     ]);
 
     for (const r of [p, s, pa, m]) {
@@ -303,7 +298,6 @@
     render();
   }
 
-  // 5. التنقل والواجهة
   function showTab(id, btn) {
     document.querySelectorAll('section').forEach(x => x.classList.remove('active'));
     document.getElementById(id).classList.add('active');
@@ -316,9 +310,8 @@
       document.getElementById('saleType').value === 'installment' ? 'block' : 'none';
   }
 
-  // 6. العمليات الأساسية (الأجهزة، المبيعات، الأقساط، رأس المال)
   async function addPhone() {
-    const db = getClient();
+    const sb = requireClient();
     const ownerId = await getCurrentUserId();
     if (!ownerId) { msg('انتهت الجلسة، يرجى تسجيل الدخول مرة أخرى'); return; }
 
@@ -338,7 +331,7 @@
     if (!v.imei || !v.model || !v.purchase_price) { msg('أكمل IMEI والموديل وسعر الشراء'); return; }
     if (v.battery !== null && (v.battery < 0 || v.battery > 100)) { msg('تحقق من نسبة البطارية'); return; }
 
-    const { error } = await db.from('phones').insert(v);
+    const { error } = await sb.from('phones').insert(v);
     if (error) { msg('لم تتم الإضافة: ' + error.message); return; }
 
     ['imei', 'model', 'color', 'storage', 'battery', 'buy'].forEach(id => document.getElementById(id).value = '');
@@ -347,7 +340,7 @@
   }
 
   async function sellPhone() {
-    const db = getClient();
+    const sb = requireClient();
     const ownerId = await getCurrentUserId();
     if (!ownerId) { msg('انتهت الجلسة، يرجى تسجيل الدخول مرة أخرى'); return; }
 
@@ -362,7 +355,7 @@
     if (paid < 0 || paid > price) { msg('الدفعة الأولى غير صحيحة'); return; }
     if (type === 'installment' && !customer) { msg('أدخل اسم الزبون'); return; }
 
-    const { data, error } = await db.from('sales').insert({
+    const { data, error } = await sb.from('sales').insert({
       owner_id: ownerId,
       phone_id: phone.id,
       sale_price: price,
@@ -373,13 +366,13 @@
 
     if (error) { msg('تعذر تسجيل البيع: ' + error.message); return; }
 
-    const { error: updErr } = await db.from('phones').update({ status: 'sold' }).eq('id', phone.id);
+    const { error: updErr } = await sb.from('phones').update({ status: 'sold' }).eq('id', phone.id);
     if (updErr) {
       msg('تم تسجيل البيع لكن تعذر تحديث حالة الجهاز في المخزن: ' + updErr.message);
     }
 
     if (paid > 0) {
-      const result = await db.from('payments').insert({
+      const result = await sb.from('payments').insert({
         owner_id: ownerId,
         sale_id: data.id,
         amount: paid
@@ -399,7 +392,7 @@
   }
 
   async function addPayment() {
-    const db = getClient();
+    const sb = requireClient();
     const ownerId = await getCurrentUserId();
     if (!ownerId) { msg('انتهت الجلسة، يرجى تسجيل الدخول مرة أخرى'); return; }
 
@@ -414,7 +407,7 @@
 
     if (amount > remaining) { msg('المبلغ أكبر من الدين المتبقي: ' + money(remaining)); return; }
 
-    const { error } = await db.from('payments').insert({
+    const { error } = await sb.from('payments').insert({
       owner_id: ownerId,
       sale_id: sale.id,
       amount
@@ -427,7 +420,7 @@
   }
 
   async function moveCapital() {
-    const db = getClient();
+    const sb = requireClient();
     const ownerId = await getCurrentUserId();
     if (!ownerId) { msg('انتهت الجلسة، يرجى تسجيل الدخول مرة أخرى'); return; }
 
@@ -438,7 +431,7 @@
     if (amount <= 0) { msg('أدخل مبلغاً صحيحاً'); return; }
     if (type === 'withdraw' && amount > total) { msg('المبلغ أكبر من رأس المال المسجل'); return; }
 
-    const { error } = await db.from('capital_movements').insert({
+    const { error } = await sb.from('capital_movements').insert({
       owner_id: ownerId,
       amount,
       movement_type: type
@@ -450,7 +443,6 @@
     await loadData();
   }
 
-  // 7. عرض البيانات في الواجهة
   function render() {
     const capital = movements.reduce((a, m) => a + (m.movement_type === 'add' ? Number(m.amount) : -Number(m.amount)), 0);
     const profit = sales.reduce((a, s) => {
@@ -502,17 +494,11 @@
       }).join('') || '<div class="empty">لا توجد عمليات حتى الآن</div>';
   }
 
-  // 8. التحقق من الجلسة بعد اكتمال تحميل الصفحة بالكامل
-  window.addEventListener('DOMContentLoaded', () => {
-    try {
-      const db = getClient();
-      db.auth.getSession().then(({ data }) => {
-        if (data?.session) startApp();
-      });
-    } catch (e) {
-      document.getElementById('loginMsg').textContent = e.message;
-    }
-  });
+  if (client) {
+    client.auth.getSession().then(({ data }) => {
+      if (data?.session) startApp();
+    });
+  }
 </script>
 </body>
 </html>
