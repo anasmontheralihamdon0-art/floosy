@@ -162,7 +162,7 @@ async function login(){
  const button=document.querySelector('button[onclick="login()"]');
 
  const email=document.getElementById('email').value.trim();
- const password=document.getElementById('password').value;
+ client.auth.signInWithPassword('password').value;
 
  if(!email||!password){
   msgEl.textContent='أدخل البريد الإلكتروني وكلمة المرور';
@@ -199,7 +199,7 @@ async function login(){
  }
 }
 
-async function logout(){await const.auth.signOut();location.reload()}
+async function logout(){await client.auth.signOut();location.reload()}
 async function startApp(){
  document.getElementById('login').style.display='none';
  document.getElementById('app').style.display='block';
@@ -208,10 +208,10 @@ async function startApp(){
 }
 async function loadData(){
  const [p,s,pa,m]=await Promise.all([
- db.from('phones').select('*').order('created_at',{ascending:false}),
- db.from('sales').select('*').order('sale_date',{ascending:false}),
- db.from('payments').select('*').order('payment_date',{ascending:false}),
- db.from('capital_movements').select('*').order('movement_date',{ascending:false})
+ client.from('phones').select('*').order('created_at',{ascending:false}),
+ client.from('sales').select('*').order('sale_date',{ascending:false}),
+ client.from('payments').select('*').order('payment_date',{ascending:false}),
+ client.from('capital_movements').select('*').order('movement_date',{ascending:false})
  ]);
  for(const r of [p,s,pa,m]){if(r.error){msg('خطأ في تحميل البيانات: '+r.error.message);return}}
  phones=p.data;sales=s.data;payments=pa.data;movements=m.data;
