@@ -150,7 +150,7 @@ button.secondary{background:#eaf0fa;color:#172b4d;border:0;padding:10px;border-r
 const URL='https://grgfvkfspbrycijzicfb.supabase.co';
 const KEY='sb_publishable_JmVs5rcGtZz_1u9roGXifg_rm2UMmL6';
 window.db=window.supabase.createClient(URL,KEY);
-const db=window.db;
+var db=window.db;
 let phones=[],sales=[],payments=[],movements=[];
 
 const money=n=>Number(n||0).toLocaleString('en-US')+' د.ع';
