@@ -201,10 +201,6 @@
 
   const money = n => Number(n || 0).toLocaleString('en-US') + ' د.ع';
   const parseNum = val => Number(String(val ?? '').replace(/[^0-9]/g, ''));
-  const formatNumInput = val => {
-    const num = parseNum(val);
-    return num ? num.toLocaleString('en-US') : '';
-  };
   const todayISO = () => new Date().toISOString().slice(0, 10);
   const toIsoTimestamp = dateStr => {
     if (!dateStr) return new Date().toISOString();
@@ -241,7 +237,8 @@
   }
 
   function isAvailablePhone(p) {
-    return !p.status || p.status === 'available' || p.status === 'متوفر';
+    const st = String(p.status ?? '').trim().toLowerCase();
+    return st !== 'sold' && st !== 'مباع';
   }
 
   async function getCurrentUserId() {
@@ -375,7 +372,6 @@
 
     let { error } = await sb.from('phones').insert(v);
 
-    // إذا كان جدول phones لا يحتوي عمود purchase_date، نعيد المحاولة بدونه
     if (error && String(error.message || '').includes('purchase_date')) {
       const { purchase_date, ...fallbackData } = v;
       const retry = await sb.from('phones').insert(fallbackData);
@@ -403,7 +399,7 @@
     const customer = document.getElementById('customer').value.trim();
     const sDate = toIsoTimestamp(document.getElementById('saleDate').value || todayISO());
 
-    if (!phone || !isAvailablePhone(phone)) { msg('اختر جهازاً متوفراً في المخزن'); return; }
+    if (!phoneId || !phone) { msg('اختر جهازاً من القائمة أولاً'); return; }
     if (price <= 0) { msg('أدخل سعر البيع'); return; }
     if (paid < 0 || paid > price) { msg('الدفعة الأولى غير صحيحة'); return; }
     if (type === 'installment' && !customer) { msg('أدخل اسم الزبون'); return; }
