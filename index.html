@@ -156,14 +156,49 @@ const money=n=>Number(n||0).toLocaleString('en-US')+' د.ع';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const msg=(s)=>alert(s);
 
+
 async function login(){
+ const msgEl=document.getElementById('loginMsg');
+ const button=document.querySelector('button[onclick="login()"]');
+
  const email=document.getElementById('email').value.trim();
  const password=document.getElementById('password').value;
- document.getElementById('loginMsg').textContent='جارٍ تسجيل الدخول...';
- const {error}=await db.auth.signInWithPassword({email,password});
- if(error){document.getElementById('loginMsg').textContent='تعذر الدخول: '+error.message;return}
- await startApp();
+
+ if(!email||!password){
+  msgEl.textContent='أدخل البريد الإلكتروني وكلمة المرور';
+  return;
+ }
+
+ button.disabled=true;
+ button.textContent='جارٍ تسجيل الدخول...';
+ msgEl.textContent='يرجى الانتظار...';
+
+ try{
+  const result=await Promise.race([
+   db.auth.signInWithPassword({email,password}),
+   new Promise((_,reject)=>
+    setTimeout(()=>reject(new Error(
+     'انتهت مهلة الاتصال بعد 15 ثانية. تحقق من الإنترنت ثم أعد المحاولة.'
+    )),15000)
+   )
+  ]);
+
+  if(result.error){
+   msgEl.textContent='تعذر الدخول: '+result.error.message;
+   return;
+  }
+
+  await startApp();
+
+ }catch(error){
+  msgEl.textContent='حدث خطأ: '+error.message;
+
+ }finally{
+  button.disabled=false;
+  button.textContent='دخول إلى فلوسي';
+ }
 }
+
 async function logout(){await db.auth.signOut();location.reload()}
 async function startApp(){
  document.getElementById('login').style.display='none';
