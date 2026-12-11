@@ -109,7 +109,7 @@ button.action:disabled{opacity:.65;cursor:not-allowed}
 <option value="مستعمل">مستعمل</option>
 </select>
 <label for="buy">سعر الشراء بالدينار</label>
-<input id="buy" type="number" min="1" placeholder="سعر الشراء">
+<input id="buy" type="text" inputmode="numeric" placeholder="سعر الشراء" oninput="formatInputCommas(this)">
 <button class="action" onclick="addPhone()">حفظ عملية الشراء</button>
 </div>
 <div class="panel">
@@ -124,7 +124,7 @@ button.action:disabled{opacity:.65;cursor:not-allowed}
 <label for="phoneSelect">اختيار الجهاز المتوفر</label>
 <select id="phoneSelect"></select>
 <label for="sell">سعر البيع بالدينار</label>
-<input id="sell" type="number" min="1" placeholder="سعر البيع">
+<input id="sell" type="text" inputmode="numeric" placeholder="سعر البيع" oninput="formatInputCommas(this)">
 <label for="saleType">نوع البيع</label>
 <select id="saleType" onchange="toggleInstallment()">
 <option value="cash">نقداً</option>
@@ -133,7 +133,7 @@ button.action:disabled{opacity:.65;cursor:not-allowed}
 </select>
 <div id="customerFields" style="display:none">
 <label for="down">الدفعة الأولى / الواصل (0 في حال الدين الكامل)</label>
-<input id="down" type="number" min="0" placeholder="الدفعة الأولى">
+<input id="down" type="text" inputmode="numeric" placeholder="الدفعة الأولى" oninput="formatInputCommas(this)">
 <label for="customer">اسم الزبون</label>
 <input id="customer" placeholder="اسم الزبون">
 <label for="customerPhone">رقم الزبون</label>
@@ -162,7 +162,7 @@ button.action:disabled{opacity:.65;cursor:not-allowed}
 <label for="debtSaleSelect">اختيار الزبون / عملية الدين</label>
 <select id="debtSaleSelect"></select>
 <label for="debtPaymentAmount">مبلغ التسديد بالدينار</label>
-<input id="debtPaymentAmount" type="number" min="1" placeholder="المبلغ المسدد">
+<input id="debtPaymentAmount" type="text" inputmode="numeric" placeholder="المبلغ المسدد" oninput="formatInputCommas(this)">
 <button class="action" onclick="addPayment('debtSaleSelect','debtPaymentAmount')">تسجيل تسديد الدين</button>
 </div>
 <div class="panel">
@@ -177,7 +177,7 @@ button.action:disabled{opacity:.65;cursor:not-allowed}
 <label for="paymentSale">اختيار عملية القسط</label>
 <select id="paymentSale"></select>
 <label for="paymentAmount">مبلغ القسط المستلم بالدينار</label>
-<input id="paymentAmount" type="number" min="1" placeholder="المبلغ المستلم">
+<input id="paymentAmount" type="text" inputmode="numeric" placeholder="المبلغ المستلم" oninput="formatInputCommas(this)">
 <button class="action" onclick="addPayment('paymentSale','paymentAmount')">تسجيل دفعة القسط</button>
 </div>
 <div class="panel">
@@ -190,7 +190,7 @@ button.action:disabled{opacity:.65;cursor:not-allowed}
 <div class="panel">
 <h2>إدارة رأس المال</h2>
 <label for="capitalAmount">المبلغ بالدينار</label>
-<input id="capitalAmount" type="number" min="1" placeholder="المبلغ">
+<input id="capitalAmount" type="text" inputmode="numeric" placeholder="المبلغ" oninput="formatInputCommas(this)">
 <label for="capitalType">نوع الحركة</label>
 <select id="capitalType">
 <option value="add">إضافة رأس مال</option>
@@ -215,6 +215,27 @@ let phones=[],sales=[],payments=[],movements=[];
 const money=n=>Number(n||0).toLocaleString('en-US')+' د.ع';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const msg=(s)=>alert(s);
+
+const formatInputCommas=el=>{
+ const digits=String(el.value||'').replace(/[^\d]/g,'');
+ el.value=digits?Number(digits).toLocaleString('en-US'):'';
+};
+
+const rawNum=id=>Number(String(document.getElementById(id)?.value||'').replace(/[^\d]/g,'')||0);
+
+const formatDate=row=>{
+ const raw=row?.sale_date||row?.payment_date||row?.movement_date||row?.created_at;
+ if(!raw) return 'بدون تاريخ';
+ const d=new Date(raw);
+ if(Number.isNaN(d.getTime())) return 'بدون تاريخ';
+ return d.toLocaleString('ar-IQ',{
+  year:'numeric',
+  month:'2-digit',
+  day:'2-digit',
+  hour:'2-digit',
+  minute:'2-digit'
+ });
+};
 
 const isSoldPhone=p=>{
  const st=String(p?.status??'').trim().toLowerCase();
@@ -313,7 +334,7 @@ async function addPhone(){
   storage:document.getElementById('storage').value.trim(),
   battery:document.getElementById('battery').value===''?null:Number(document.getElementById('battery').value),
   condition:document.getElementById('condition').value,
-  purchase_price:Number(document.getElementById('buy').value),
+  purchase_price:rawNum('buy'),
   status:'available'
  };
  if(!v.imei||!v.model||!v.purchase_price){msg('أكمل IMEI والموديل وسعر الشراء');return}
@@ -330,9 +351,9 @@ async function addPhone(){
 async function sellPhone(){
  const phoneId=document.getElementById('phoneSelect').value;
  const phone=phones.find(p=>String(p.id)===String(phoneId));
- const price=Number(document.getElementById('sell').value);
+ const price=rawNum('sell');
  const type=document.getElementById('saleType').value;
- const paid=type==='cash'?price:Number(document.getElementById('down').value||0);
+ const paid=type==='cash'?price:rawNum('down');
  const customer=document.getElementById('customer').value.trim();
 
  if(!phone||price<=0){msg('اختر جهازاً متوفراً وأدخل سعر البيع');return}
@@ -374,7 +395,7 @@ async function sellPhone(){
 
 async function addPayment(selectId,amountId){
  const saleId=document.getElementById(selectId).value;
- const amount=Number(document.getElementById(amountId).value);
+ const amount=rawNum(amountId);
  const sale=sales.find(s=>String(s.id)===String(saleId));
 
  if(!sale||amount<=0){msg('اختر العملية وأدخل مبلغاً صحيحاً');return}
@@ -390,7 +411,7 @@ async function addPayment(selectId,amountId){
 }
 
 async function moveCapital(){
- const amount=Number(document.getElementById('capitalAmount').value);
+ const amount=rawNum('capitalAmount');
  const movement_type=document.getElementById('capitalType').value;
  if(!amount||amount<=0){msg('أدخل مبلغاً صحيحاً');return}
 
@@ -441,7 +462,7 @@ function renderPurchases(){
  el.innerHTML=phones.map(p=>`
   <div class="item">
    <strong>${esc(p.model)}</strong> — ${money(p.purchase_price)}
-   <div class="muted">IMEI: ${esc(p.imei)} | الحالة: ${esc(p.condition||'')} | المخزن: ${isAvailablePhone(p)?'متوفر':'مباع'}</div>
+   <div class="muted">IMEI: ${esc(p.imei)} | الحالة: ${esc(p.condition||'')} | المخزن: ${isAvailablePhone(p)?'متوفر':'مباع'} | التاريخ: ${esc(formatDate(p))}</div>
   </div>
  `).join('');
 }
@@ -457,7 +478,7 @@ function renderSales(){
   return `
    <div class="item">
     <strong>${esc(ph?.model||'جهاز')}</strong> — ${money(s.sale_price)} (${saleTypeLabel(s.sale_type)})
-    <div class="muted">${s.customer_name?'الزبون: '+esc(s.customer_name)+' | ':''}الواصل: ${money(paid)} | المتبقي: ${money(rem)}</div>
+    <div class="muted">${s.customer_name?'الزبون: '+esc(s.customer_name)+' | ':''}الواصل: ${money(paid)} | المتبقي: ${money(rem)} | التاريخ: ${esc(formatDate(s))}</div>
    </div>
   `;
  }).join('');
@@ -474,7 +495,7 @@ function renderStock(){
  el.innerHTML=list.map(p=>`
   <div class="item">
    <strong>${esc(p.model)}</strong> — ${money(p.purchase_price)}
-   <div class="muted">IMEI: ${esc(p.imei)}${p.storage?' | '+esc(p.storage):''}${p.color?' | '+esc(p.color):''}${p.battery!==null&&p.battery!==undefined?' | بطارية '+esc(p.battery)+'%':''}</div>
+   <div class="muted">IMEI: ${esc(p.imei)}${p.storage?' | '+esc(p.storage):''}${p.color?' | '+esc(p.color):''}${p.battery!==null&&p.battery!==undefined?' | بطارية '+esc(p.battery)+'%':''} | التاريخ: ${esc(formatDate(p))}</div>
   </div>
  `).join('');
 }
@@ -501,7 +522,7 @@ function renderCreditSales(type,selectId,listId,emptyText){
   return `
    <div class="item">
     <strong>${esc(s.customer_name||'زبون')}</strong> — متبقي: <span class="red">${money(s.rem)}</span>
-    <div class="muted">الجهاز: ${esc(ph?.model||'جهاز')} | الإجمالي: ${money(s.sale_price)} | المسدد: ${money(s.paid)}</div>
+    <div class="muted">الجهاز: ${esc(ph?.model||'جهاز')} | الإجمالي: ${money(s.sale_price)} | المسدد: ${money(s.paid)} | التاريخ: ${esc(formatDate(s))}</div>
    </div>
   `;
  }).join('');
@@ -514,7 +535,7 @@ function renderCapital(){
  el.innerHTML=movements.map(m=>`
   <div class="item">
    <strong>${m.movement_type==='withdraw'?'سحب من رأس المال':'إضافة رأس مال'}</strong> — ${money(m.amount)}
-   <div class="muted">${new Date(m.movement_date).toLocaleString('ar-IQ')}</div>
+   <div class="muted">${esc(formatDate(m))}</div>
   </div>
  `).join('');
 }
@@ -524,7 +545,7 @@ function renderRecent(){
  if(!sales.length&&!phones.length){el.className='empty';el.textContent='لا توجد عمليات';return}
  const rows=sales.slice(0,5).map(s=>{
   const ph=phones.find(p=>String(p.id)===String(s.phone_id));
-  return `<div class="item">بيع <strong>${esc(ph?.model||'جهاز')}</strong> — ${money(s.sale_price)} (${saleTypeLabel(s.sale_type)})</div>`;
+  return `<div class="item">بيع <strong>${esc(ph?.model||'جهاز')}</strong> — ${money(s.sale_price)} (${saleTypeLabel(s.sale_type)})<div class="muted">${esc(formatDate(s))}</div></div>`;
  });
  el.className='';
  el.innerHTML=rows.join('');
