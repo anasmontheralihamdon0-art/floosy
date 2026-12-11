@@ -2,227 +2,504 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>فلوسي - إدارة محل الموبايلات</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
-*{box-sizing:border-box}
-body{margin:0;background:#f3f5f9;color:#172033;font-family:Arial,sans-serif}
-header{background:#172b4d;color:white;padding:23px 18px;border-radius:0 0 23px 23px}
-header h1{margin:0;font-size:27px}
-header p{margin:7px 0 0;color:#cbd5e1;font-size:13px}
-main{max-width:650px;margin:auto;padding:15px}
-.cards{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.card,.panel{background:white;border-radius:15px;padding:16px;margin-bottom:13px;box-shadow:0 3px 12px #17203308}
-.card small{color:#778398}
-.card strong{display:block;font-size:19px;margin-top:9px;overflow-wrap:anywhere}
-.green{color:#15966b}
-.blue{color:#2875d7}
-.red{color:#c92a2a}
-nav{display:flex;gap:7px;overflow-x:auto;margin:17px 0;padding-bottom:4px}
-nav button{white-space:nowrap;border:0;background:white;padding:11px 14px;border-radius:10px;color:#475569;cursor:pointer;font-size:13px}
-nav button.active{background:#172b4d;color:white}
-section{display:none}
+:root{
+  --bg:#f1f5f9;
+  --surface:#ffffff;
+  --primary:#0f172a;
+  --primary-soft:#1e293b;
+  --accent:#2563eb;
+  --accent-soft:#eff6ff;
+  --green:#059669;
+  --green-soft:#ecfdf5;
+  --red:#dc2626;
+  --red-soft:#fef2f2;
+  --amber:#d97706;
+  --amber-soft:#fffbeb;
+  --text:#0f172a;
+  --muted:#64748b;
+  --border:#e2e8f0;
+  --radius:18px;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{
+  margin:0;
+  background:var(--bg);
+  color:var(--text);
+  font-family:'Tajawal',Arial,sans-serif;
+  padding-bottom:30px;
+}
+header{
+  background:linear-gradient(135deg,#0f172a 0%,#1e293b 60%,#0f294a 100%);
+  color:white;
+  padding:26px 20px 34px;
+  border-radius:0 0 28px 28px;
+  box-shadow:0 10px 25px -5px rgba(15,23,42,.2);
+}
+.header-top{
+  max-width:650px;
+  margin:auto;
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+}
+header h1{margin:0;font-size:26px;font-weight:800;letter-spacing:-.3px}
+header p{margin:4px 0 0;color:#94a3b8;font-size:13px}
+.logout-btn{
+  border:1px solid rgba(255,255,255,.15);
+  background:rgba(255,255,255,.08);
+  color:#f8fafc;
+  padding:8px 14px;
+  border-radius:12px;
+  font-family:inherit;
+  font-size:13px;
+  cursor:pointer;
+  backdrop-filter:blur(6px);
+}
+main{max-width:650px;margin:-18px auto 0;padding:0 15px}
+
+/* بطاقات الإحصائيات */
+.cards{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:11px;
+  margin-bottom:16px;
+}
+.card{
+  background:var(--surface);
+  border-radius:var(--radius);
+  padding:16px;
+  border:1px solid rgba(226,232,240,.8);
+  box-shadow:0 4px 14px rgba(15,23,42,.04);
+  position:relative;
+  overflow:hidden;
+}
+.card.hero{
+  grid-column:1 / -1;
+  background:linear-gradient(135deg,#ffffff 0%,#f8fafc 100%);
+  border:1px solid #cbd5e1;
+}
+.card-head{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  margin-bottom:8px;
+}
+.card small{color:var(--muted);font-size:13px;font-weight:500}
+.badge-icon{
+  width:30px;height:30px;
+  border-radius:10px;
+  display:grid;place-items:center;
+  font-size:15px;
+}
+.ic-cap{background:#f1f5f9;color:var(--primary)}
+.ic-prof{background:var(--green-soft);color:var(--green)}
+.ic-stock{background:var(--accent-soft);color:var(--accent)}
+.ic-debt{background:var(--red-soft);color:var(--red)}
+.card strong{
+  display:block;
+  font-size:20px;
+  font-weight:800;
+  overflow-wrap:anywhere;
+}
+.card.hero strong{font-size:25px;color:var(--primary)}
+.green{color:var(--green)}
+.blue{color:var(--accent)}
+.red{color:var(--red)}
+
+/* شريط التنقل */
+nav{
+  display:flex;
+  gap:8px;
+  overflow-x:auto;
+  margin:14px 0 18px;
+  padding:4px 2px 8px;
+  scrollbar-width:none;
+}
+nav::-webkit-scrollbar{display:none}
+nav button{
+  white-space:nowrap;
+  border:1px solid var(--border);
+  background:var(--surface);
+  padding:10px 16px;
+  border-radius:999px;
+  color:var(--muted);
+  cursor:pointer;
+  font-family:inherit;
+  font-size:13.5px;
+  font-weight:700;
+  transition:.2s ease;
+}
+nav button.active{
+  background:var(--primary);
+  color:white;
+  border-color:var(--primary);
+  box-shadow:0 4px 12px rgba(15,23,42,.18);
+}
+
+/* الحاويات والنماذج */
+.panel{
+  background:var(--surface);
+  border-radius:var(--radius);
+  padding:18px;
+  margin-bottom:14px;
+  border:1px solid rgba(226,232,240,.8);
+  box-shadow:0 4px 14px rgba(15,23,42,.03);
+}
+section{display:none;animation:fadeIn .2s ease}
 section.active{display:block}
-h2{font-size:18px;margin:0 0 15px}
-label{font-size:13px;color:#526176;display:block}
-input,select{width:100%;padding:12px;margin:6px 0 12px;border:1px solid #dce2eb;border-radius:10px;font-size:15px;background:white}
-button.action{background:#172b4d;color:white;border:0;padding:14px;border-radius:10px;width:100%;font-size:15px;cursor:pointer}
+@keyframes fadeIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+
+h2{
+  font-size:17px;
+  font-weight:800;
+  margin:0 0 14px;
+  display:flex;
+  align-items:center;
+  gap:8px;
+}
+label{
+  font-size:13px;
+  font-weight:700;
+  color:#334155;
+  display:block;
+  margin-top:4px;
+}
+input,select{
+  width:100%;
+  padding:12px 14px;
+  margin:6px 0 13px;
+  border:1.5px solid var(--border);
+  border-radius:12px;
+  font-size:15px;
+  font-family:inherit;
+  background:#f8fafc;
+  color:var(--text);
+  transition:.15s;
+}
+input:focus,select:focus{
+  outline:none;
+  background:#ffffff;
+  border-color:var(--accent);
+  box-shadow:0 0 0 3px rgba(37,99,235,.12);
+}
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+button.action{
+  background:linear-gradient(135deg,#0f172a 0%,#1e293b 100%);
+  color:white;
+  border:0;
+  padding:14px;
+  border-radius:13px;
+  width:100%;
+  font-family:inherit;
+  font-size:15px;
+  font-weight:700;
+  cursor:pointer;
+  box-shadow:0 6px 15px rgba(15,23,42,.15);
+  transition:.15s;
+}
+button.action:active{transform:scale(.99)}
 button.action:disabled{opacity:.65;cursor:not-allowed}
-.item{padding:13px 0;border-bottom:1px solid #edf0f4;overflow-wrap:anywhere}
-.item:last-child{border:0}
+
+/* عناصر السجلات */
+.item{
+  background:#f8fafc;
+  border:1px solid var(--border);
+  border-radius:14px;
+  padding:13px 14px;
+  margin-bottom:10px;
+  overflow-wrap:anywhere;
+}
+.item:last-child{margin-bottom:0}
 .item-row{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
 .item-main{flex:1;min-width:0}
+.item-title{font-size:15px;font-weight:800;color:var(--text)}
+.item-price{font-weight:800;color:var(--primary)}
+.pill{
+  display:inline-block;
+  padding:2px 9px;
+  border-radius:999px;
+  font-size:11px;
+  font-weight:700;
+  margin-right:4px;
+}
+.pill-cash{background:var(--green-soft);color:var(--green)}
+.pill-inst{background:var(--accent-soft);color:var(--accent)}
+.pill-debt{background:var(--red-soft);color:var(--red)}
+.pill-avail{background:var(--green-soft);color:var(--green)}
+.pill-sold{background:#e2e8f0;color:#475569}
+
 .item-actions{display:flex;gap:6px;flex-shrink:0;flex-wrap:wrap}
-.btn-mini{border:0;border-radius:8px;padding:7px 10px;font-size:12px;cursor:pointer}
-.btn-edit{background:#eaf0fa;color:#172b4d}
-.btn-del{background:#fee2e2;color:#b91c1c}
-.divider{border:0;border-top:1px solid #edf0f4;margin:18px 0}
-.muted{font-size:12px;color:#8290a3;margin-top:5px}
-.empty{text-align:center;color:#94a3b8;padding:22px}
-#login{max-width:430px;margin:35px auto;padding:20px}
+.btn-mini{
+  border:0;
+  border-radius:9px;
+  padding:7px 11px;
+  font-family:inherit;
+  font-size:12px;
+  font-weight:700;
+  cursor:pointer;
+}
+.btn-edit{background:var(--accent-soft);color:var(--accent)}
+.btn-del{background:var(--red-soft);color:var(--red)}
+.divider{border:0;border-top:1px dashed #cbd5e1;margin:20px 0}
+.muted{font-size:12.5px;color:var(--muted);margin-top:6px;line-height:1.6}
+.empty{text-align:center;color:#94a3b8;padding:24px;font-size:14px}
+#login{max-width:420px;margin:-20px auto 0;padding:22px}
 #app{display:none}
-.topline{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px}
-.topline button{border:0;background:#eaf0fa;padding:9px 12px;border-radius:9px;cursor:pointer}
-.notice{font-size:13px;color:#64748b;line-height:1.7}
+.notice{
+  font-size:13px;
+  color:var(--muted);
+  line-height:1.7;
+  background:#f8fafc;
+  padding:11px 13px;
+  border-radius:12px;
+  border-right:3px solid var(--accent);
+  margin:0 0 14px;
+}
 </style>
 </head>
 <body>
 
 <header>
-<h1>فلوسي 💰</h1>
-<p>نظام إدارة محل الموبايلات</p>
+  <div class="header-top">
+    <div>
+      <h1>فلوسي 💰</h1>
+      <p id="welcome">نظام إدارة محل الموبايلات</p>
+    </div>
+    <button id="logoutBtn" class="logout-btn" style="display:none" onclick="logout()">خروج</button>
+  </div>
 </header>
 
 <div id="login" class="panel">
-<h2>تسجيل الدخول</h2>
-<p class="notice">أدخل البريد الإلكتروني وكلمة المرور التي أنشأت بها حساب Supabase.</p>
-<label for="email">البريد الإلكتروني</label>
-<input id="email" type="email" placeholder="البريد الإلكتروني" autocomplete="username">
-<label for="password">كلمة المرور</label>
-<input id="password" type="password" placeholder="كلمة المرور" autocomplete="current-password">
-<button id="loginBtn" class="action" onclick="login()">دخول إلى فلوسي</button>
-<p id="loginMsg" class="notice"></p>
+  <h2>تسجيل الدخول</h2>
+  <p class="notice">أدخل البريد الإلكتروني وكلمة المرور الخاصة بحسابك للمتابعة.</p>
+  <label for="email">البريد الإلكتروني</label>
+  <input id="email" type="email" placeholder="example@email.com" autocomplete="username">
+  <label for="password">كلمة المرور</label>
+  <input id="password" type="password" placeholder="••••••••" autocomplete="current-password">
+  <button id="loginBtn" class="action" onclick="login()">دخول إلى فلوسي</button>
+  <p id="loginMsg" class="muted"></p>
 </div>
 
 <div id="app">
 <main>
-<div class="topline">
-<span id="welcome">حسابك</span>
-<button onclick="logout()">تسجيل الخروج</button>
-</div>
+  <div class="cards">
+    <div class="card hero">
+      <div class="card-head">
+        <small>رأس المال الصافي المسجل</small>
+        <span class="badge-icon ic-cap">💼</span>
+      </div>
+      <strong id="capital">0 د.ع</strong>
+    </div>
+    <div class="card">
+      <div class="card-head">
+        <small>الأرباح المحققة</small>
+        <span class="badge-icon ic-prof">📈</span>
+      </div>
+      <strong class="green" id="profit">0 د.ع</strong>
+    </div>
+    <div class="card">
+      <div class="card-head">
+        <small>البضاعة المتوفرة</small>
+        <span class="badge-icon ic-stock">📱</span>
+      </div>
+      <strong class="blue" id="stock">0</strong>
+    </div>
+    <div class="card" style="grid-column:1 / -1">
+      <div class="card-head">
+        <small>الديون والأقساط المتبقية</small>
+        <span class="badge-icon ic-debt">⏳</span>
+      </div>
+      <strong class="red" id="debts">0 د.ع</strong>
+    </div>
+  </div>
 
-<div class="cards">
-<div class="card"><small>رأس المال الصافي المسجل</small><strong id="capital">0 د.ع</strong></div>
-<div class="card"><small>الأرباح المحققة</small><strong class="green" id="profit">0 د.ع</strong></div>
-<div class="card"><small>البضاعة المتوفرة</small><strong class="blue" id="stock">0</strong></div>
-<div class="card"><small>الديون والأقساط المتبقية</small><strong class="red" id="debts">0 د.ع</strong></div>
-</div>
+  <nav>
+    <button class="active" onclick="showTab('home',this)">🏠 الرئيسية</button>
+    <button onclick="showTab('buyPage',this)">🛒 الشراء</button>
+    <button onclick="showTab('sellPage',this)">💸 البيع</button>
+    <button onclick="showTab('stockPage',this)">📦 المخزن</button>
+    <button onclick="showTab('debtsPage',this)">🧾 الديون</button>
+    <button onclick="showTab('installmentsPage',this)">🗓️ الأقساط</button>
+    <button onclick="showTab('capitalPage',this)">🏦 رأس المال</button>
+  </nav>
 
-<nav>
-<button class="active" onclick="showTab('home',this)">الرئيسية</button>
-<button onclick="showTab('buyPage',this)">الشراء</button>
-<button onclick="showTab('sellPage',this)">البيع</button>
-<button onclick="showTab('stockPage',this)">البضاعة المتوفرة</button>
-<button onclick="showTab('debtsPage',this)">الديون</button>
-<button onclick="showTab('installmentsPage',this)">الأقساط</button>
-<button onclick="showTab('capitalPage',this)">رأس المال</button>
-</nav>
+  <section id="home" class="active">
+    <div class="panel">
+      <h2>آخر العمليات</h2>
+      <p class="notice">الربح = سعر البيع − سعر الشراء. في الأقساط والدين يبقى المبلغ في المتبقيات، وعند القبض يرجع سعر الشراء إلى رأس المال والربح إلى الأرباح المحققة.</p>
+      <div id="recent" class="empty">لا توجد عمليات</div>
+    </div>
+  </section>
 
-<section id="home" class="active">
-<div class="panel">
-<h2>ملخص المحل</h2>
-<p class="notice">الربح = سعر البيع − سعر الشراء. في الأقساط والدين يبقى المبلغ في الأقساط/الديون، وعند القبض يرجع سعر الشراء إلى رأس المال والربح إلى الأرباح المحققة.</p>
-<div id="recent" class="empty">لا توجد عمليات</div>
-</div>
-</section>
+  <section id="buyPage">
+    <div class="panel">
+      <h2>إضافة جهاز للمخزن</h2>
+      <label for="model">اسم الجهاز والموديل</label>
+      <input id="model" placeholder="مثال: iPhone 15 Pro Max">
+      <label for="imei">رقم IMEI</label>
+      <input id="imei" placeholder="أدخل رقم الجهاز">
+      <div class="grid-2">
+        <div>
+          <label for="color">اللون</label>
+          <input id="color" placeholder="تيتانيوم">
+        </div>
+        <div>
+          <label for="storage">السعة</label>
+          <input id="storage" placeholder="256GB">
+        </div>
+      </div>
+      <div class="grid-2">
+        <div>
+          <label for="battery">البطارية %</label>
+          <input id="battery" type="number" min="0" max="100" placeholder="95">
+        </div>
+        <div>
+          <label for="condition">الحالة</label>
+          <select id="condition">
+            <option value="جديد">جديد</option>
+            <option value="مستعمل">مستعمل</option>
+          </select>
+        </div>
+      </div>
+      <label for="buy">سعر الشراء بالدينار</label>
+      <input id="buy" type="text" inputmode="numeric" placeholder="0" oninput="formatInputCommas(this)">
+      <button class="action" onclick="addPhone()">حفظ عملية الشراء</button>
+    </div>
+    <div class="panel">
+      <h2>سجل المشتريات</h2>
+      <div id="purchaseList" class="empty">لا توجد مشتريات</div>
+    </div>
+  </section>
 
-<section id="buyPage">
-<div class="panel">
-<h2>حقل الشراء (إضافة جهاز للمخزن)</h2>
-<label for="imei">رقم IMEI</label>
-<input id="imei" placeholder="رقم الجهاز">
-<label for="model">اسم الجهاز والموديل</label>
-<input id="model" placeholder="iPhone 15 Pro Max">
-<label for="color">اللون</label>
-<input id="color" placeholder="اللون">
-<label for="storage">السعة</label>
-<input id="storage" placeholder="256GB">
-<label for="battery">صحة البطارية %</label>
-<input id="battery" type="number" min="0" max="100" placeholder="95">
-<label for="condition">الحالة</label>
-<select id="condition">
-<option value="جديد">جديد</option>
-<option value="مستعمل">مستعمل</option>
-</select>
-<label for="buy">سعر الشراء بالدينار</label>
-<input id="buy" type="text" inputmode="numeric" placeholder="سعر الشراء" oninput="formatInputCommas(this)">
-<button class="action" onclick="addPhone()">حفظ عملية الشراء</button>
-</div>
-<div class="panel">
-<h2>سجل المشتريات</h2>
-<div id="purchaseList" class="empty">لا توجد مشتريات</div>
-</div>
-</section>
+  <section id="sellPage">
+    <div class="panel">
+      <h2>تسجيل عملية بيع</h2>
+      <label for="phoneSelect">اختيار الجهاز المتوفر</label>
+      <select id="phoneSelect"></select>
+      <div class="grid-2">
+        <div>
+          <label for="sell">سعر البيع بالدينار</label>
+          <input id="sell" type="text" inputmode="numeric" placeholder="0" oninput="formatInputCommas(this)">
+        </div>
+        <div>
+          <label for="saleType">نوع البيع</label>
+          <select id="saleType" onchange="toggleInstallment()">
+            <option value="cash">نقداً</option>
+            <option value="installment">أقساط</option>
+            <option value="debt">دين</option>
+          </select>
+        </div>
+      </div>
+      <div id="customerFields" style="display:none">
+        <label for="down">الدفعة الأولى / الواصل (0 للدين الكامل)</label>
+        <input id="down" type="text" inputmode="numeric" placeholder="0" oninput="formatInputCommas(this)">
+        <div class="grid-2">
+          <div>
+            <label for="customer">اسم الزبون</label>
+            <input id="customer" placeholder="اسم الزبون">
+          </div>
+          <div>
+            <label for="customerPhone">رقم الهاتف</label>
+            <input id="customerPhone" placeholder="0770...">
+          </div>
+        </div>
+      </div>
+      <button class="action" onclick="sellPhone()">تأكيد البيع</button>
+    </div>
+    <div class="panel">
+      <h2>سجل المبيعات</h2>
+      <div id="salesList" class="empty">لا توجد مبيعات</div>
+    </div>
+  </section>
 
-<section id="sellPage">
-<div class="panel">
-<h2>حقل البيع (تسجيل عملية بيع)</h2>
-<label for="phoneSelect">اختيار الجهاز المتوفر</label>
-<select id="phoneSelect"></select>
-<label for="sell">سعر البيع بالدينار</label>
-<input id="sell" type="text" inputmode="numeric" placeholder="سعر البيع" oninput="formatInputCommas(this)">
-<label for="saleType">نوع البيع</label>
-<select id="saleType" onchange="toggleInstallment()">
-<option value="cash">نقداً</option>
-<option value="installment">أقساط</option>
-<option value="debt">دين</option>
-</select>
-<div id="customerFields" style="display:none">
-<label for="down">الدفعة الأولى / الواصل (0 في حال الدين الكامل)</label>
-<input id="down" type="text" inputmode="numeric" placeholder="الدفعة الأولى" oninput="formatInputCommas(this)">
-<label for="customer">اسم الزبون</label>
-<input id="customer" placeholder="اسم الزبون">
-<label for="customerPhone">رقم الزبون</label>
-<input id="customerPhone" placeholder="رقم الهاتف">
-</div>
-<button class="action" onclick="sellPhone()">تأكيد البيع</button>
-</div>
-<div class="panel">
-<h2>سجل المبيعات</h2>
-<div id="salesList" class="empty">لا توجد مبيعات</div>
-</div>
-</section>
+  <section id="stockPage">
+    <div class="panel">
+      <h2>البضاعة المتوفرة في المخزن</h2>
+      <label for="stockSearch">بحث سريع (بالموديل أو IMEI)</label>
+      <input id="stockSearch" placeholder="ابحث عن جهاز..." oninput="renderStock()">
+      <div id="phoneList" class="empty">لا توجد أجهزة متوفرة</div>
+    </div>
+  </section>
 
-<section id="stockPage">
-<div class="panel">
-<h2>البضاعة المتوفرة في المخزن</h2>
-<label for="stockSearch">بحث سريع (بالموديل أو IMEI)</label>
-<input id="stockSearch" placeholder="ابحث عن جهاز..." oninput="renderStock()">
-<div id="phoneList" class="empty">لا توجد أجهزة متوفرة</div>
-</div>
-</section>
+  <section id="debtsPage">
+    <div class="panel">
+      <h2>إضافة دين نقدي لشخص (بدون جهاز)</h2>
+      <div class="grid-2">
+        <div>
+          <label for="loanCustomer">اسم الشخص</label>
+          <input id="loanCustomer" placeholder="اسم الشخص">
+        </div>
+        <div>
+          <label for="loanCustomerPhone">رقم الهاتف</label>
+          <input id="loanCustomerPhone" placeholder="اختياري">
+        </div>
+      </div>
+      <label for="loanAmount">مبلغ الدين بالدينار</label>
+      <input id="loanAmount" type="text" inputmode="numeric" placeholder="0" oninput="formatInputCommas(this)">
+      <label for="loanNote">ملاحظة / تفاصيل (اختياري)</label>
+      <input id="loanNote" placeholder="مثال: سلفة نقدية لمدة شهر">
+      <button class="action" onclick="addCashLoan()">حفظ الدين النقدي</button>
 
-<section id="debtsPage">
-<div class="panel">
-<h2>إضافة دين نقدي لشخص (بدون جهاز)</h2>
-<label for="loanCustomer">اسم الشخص</label>
-<input id="loanCustomer" placeholder="اسم الشخص">
-<label for="loanCustomerPhone">رقم الهاتف (اختياري)</label>
-<input id="loanCustomerPhone" placeholder="رقم الهاتف">
-<label for="loanAmount">مبلغ الدين بالدينار</label>
-<input id="loanAmount" type="text" inputmode="numeric" placeholder="مبلغ الدين" oninput="formatInputCommas(this)">
-<label for="loanNote">ملاحظة / تفاصيل (اختياري)</label>
-<input id="loanNote" placeholder="مثال: سلفة نقدية لمدة شهر">
-<button class="action" onclick="addCashLoan()">حفظ الدين النقدي</button>
+      <hr class="divider">
 
-<hr class="divider">
+      <h2>تسديد دين</h2>
+      <label for="debtSaleSelect">اختيار الزبون / عملية الدين</label>
+      <select id="debtSaleSelect"></select>
+      <label for="debtPaymentAmount">مبلغ التسديد بالدينار</label>
+      <input id="debtPaymentAmount" type="text" inputmode="numeric" placeholder="0" oninput="formatInputCommas(this)">
+      <button class="action" onclick="addPayment('debtSaleSelect','debtPaymentAmount')">تسجيل تسديد الدين</button>
+    </div>
+    <div class="panel">
+      <h2>سجل الديون المتبقية</h2>
+      <div id="debtList" class="empty">لا توجد ديون</div>
+    </div>
+  </section>
 
-<h2>تسديد دين</h2>
-<label for="debtSaleSelect">اختيار الزبون / عملية الدين</label>
-<select id="debtSaleSelect"></select>
-<label for="debtPaymentAmount">مبلغ التسديد بالدينار</label>
-<input id="debtPaymentAmount" type="text" inputmode="numeric" placeholder="المبلغ المسدد" oninput="formatInputCommas(this)">
-<button class="action" onclick="addPayment('debtSaleSelect','debtPaymentAmount')">تسجيل تسديد الدين</button>
-</div>
-<div class="panel">
-<h2>سجل الديون المتبقية</h2>
-<div id="debtList" class="empty">لا توجد ديون</div>
-</div>
-</section>
+  <section id="installmentsPage">
+    <div class="panel">
+      <h2>تسجيل دفعة قسط</h2>
+      <label for="paymentSale">اختيار عملية القسط</label>
+      <select id="paymentSale"></select>
+      <label for="paymentAmount">مبلغ القسط المستلم بالدينار</label>
+      <input id="paymentAmount" type="text" inputmode="numeric" placeholder="0" oninput="formatInputCommas(this)">
+      <button class="action" onclick="addPayment('paymentSale','paymentAmount')">تسجيل دفعة القسط</button>
+    </div>
+    <div class="panel">
+      <h2>سجل الأقساط</h2>
+      <div id="installmentList" class="empty">لا توجد أقساط</div>
+    </div>
+  </section>
 
-<section id="installmentsPage">
-<div class="panel">
-<h2>تسجيل دفعة قسط</h2>
-<label for="paymentSale">اختيار عملية القسط</label>
-<select id="paymentSale"></select>
-<label for="paymentAmount">مبلغ القسط المستلم بالدينار</label>
-<input id="paymentAmount" type="text" inputmode="numeric" placeholder="المبلغ المستلم" oninput="formatInputCommas(this)">
-<button class="action" onclick="addPayment('paymentSale','paymentAmount')">تسجيل دفعة القسط</button>
-</div>
-<div class="panel">
-<h2>سجل الأقساط</h2>
-<div id="installmentList" class="empty">لا توجد أقساط</div>
-</div>
-</section>
-
-<section id="capitalPage">
-<div class="panel">
-<h2>إدارة رأس المال</h2>
-<label for="capitalAmount">المبلغ بالدينار</label>
-<input id="capitalAmount" type="text" inputmode="numeric" placeholder="المبلغ" oninput="formatInputCommas(this)">
-<label for="capitalType">نوع الحركة</label>
-<select id="capitalType">
-<option value="add">إضافة رأس مال</option>
-<option value="withdraw">سحب من رأس المال</option>
-</select>
-<button class="action" onclick="moveCapital()">حفظ الحركة</button>
-</div>
-<div class="panel">
-<h2>سجل رأس المال</h2>
-<div id="capitalList" class="empty">لا توجد حركات</div>
-</div>
-</section>
+  <section id="capitalPage">
+    <div class="panel">
+      <h2>إدارة رأس المال</h2>
+      <div class="grid-2">
+        <div>
+          <label for="capitalAmount">المبلغ بالدينار</label>
+          <input id="capitalAmount" type="text" inputmode="numeric" placeholder="0" oninput="formatInputCommas(this)">
+        </div>
+        <div>
+          <label for="capitalType">نوع الحركة</label>
+          <select id="capitalType">
+            <option value="add">إضافة رأس مال</option>
+            <option value="withdraw">سحب من رأس المال</option>
+          </select>
+        </div>
+      </div>
+      <button class="action" onclick="moveCapital()">حفظ الحركة</button>
+    </div>
+    <div class="panel">
+      <h2>سجل رأس المال</h2>
+      <div id="capitalList" class="empty">لا توجد حركات</div>
+    </div>
+  </section>
 </main>
 </div>
 
@@ -265,6 +542,12 @@ const isSoldPhone=p=>{
 const isAvailablePhone=p=>!isSoldPhone(p);
 
 const saleTypeLabel=t=>t==='cash'?'نقداً':t==='installment'?'أقساط':'دين';
+const saleTypePill=t=>t==='cash'
+ ?'<span class="pill pill-cash">نقداً</span>'
+ :t==='installment'
+ ?'<span class="pill pill-inst">أقساط</span>'
+ :'<span class="pill pill-debt">دين</span>';
+
 const paidForSale=saleId=>payments
  .filter(p=>String(p.sale_id)===String(saleId))
  .reduce((sum,p)=>sum+Number(p.amount||0),0);
@@ -281,7 +564,6 @@ const saleTitle=s=>{
  return isCashLoanSale(s)?'دين نقدي مباشر':'جهاز';
 };
 
-// يحتسب نسبة المبلغ المقبوض فعلياً (0 إلى 1) حتى يبقى القسط في الأقساط ولا يرجع رأس المال والربح إلا عند القبض
 function collectedRatioForSale(sale){
  const salePrice=Number(sale?.sale_price||0);
  if(salePrice<=0) return 0;
@@ -335,7 +617,8 @@ async function logout(){
 async function startApp(){
  document.getElementById('login').style.display='none';
  document.getElementById('app').style.display='block';
- document.getElementById('welcome').textContent='مرحباً بك في فلوسي';
+ document.getElementById('logoutBtn').style.display='inline-block';
+ document.getElementById('welcome').textContent='مرحباً بك في نظام إدارة المحل';
  await loadData();
 }
 
@@ -623,11 +906,12 @@ function renderPurchases(){
   <div class="item">
    <div class="item-row">
     <div class="item-main">
-     <strong>${esc(p.model)}</strong> — ${money(p.purchase_price)}
-     <div class="muted">IMEI: ${esc(p.imei)} | الحالة: ${esc(p.condition||'')} | المخزن: ${isAvailablePhone(p)?'متوفر':'مباع'} | التاريخ: ${esc(formatDate(p))}</div>
+     <div class="item-title">${esc(p.model)} ${isAvailablePhone(p)?'<span class="pill pill-avail">متوفر</span>':'<span class="pill pill-sold">مباع</span>'}</div>
+     <div class="item-price">${money(p.purchase_price)}</div>
+     <div class="muted">IMEI: ${esc(p.imei)} | ${esc(p.condition||'')} | ${esc(formatDate(p))}</div>
     </div>
     <div class="item-actions">
-     <button class="btn-mini btn-edit" onclick="editPhonePrice('${esc(p.id)}')">تعديل السعر</button>
+     <button class="btn-mini btn-edit" onclick="editPhonePrice('${esc(p.id)}')">تعديل</button>
      <button class="btn-mini btn-del" onclick="deletePhone('${esc(p.id)}')">حذف</button>
     </div>
    </div>
@@ -646,11 +930,12 @@ function renderSales(){
    <div class="item">
     <div class="item-row">
      <div class="item-main">
-      <strong>${esc(saleTitle(s))}</strong> — ${money(s.sale_price)} (${saleTypeLabel(s.sale_type)})
-      <div class="muted">${s.customer_name?'الزبون: '+esc(s.customer_name)+' | ':''}الواصل: ${money(paid)} | المتبقي: ${money(rem)} | التاريخ: ${esc(formatDate(s))}</div>
+      <div class="item-title">${esc(saleTitle(s))} ${saleTypePill(s.sale_type)}</div>
+      <div class="item-price">${money(s.sale_price)}</div>
+      <div class="muted">${s.customer_name?'الزبون: '+esc(s.customer_name)+' | ':''}الواصل: ${money(paid)} | المتبقي: ${money(rem)}<br>${esc(formatDate(s))}</div>
      </div>
      <div class="item-actions">
-      <button class="btn-mini btn-edit" onclick="editSalePrice('${esc(s.id)}')">تعديل السعر</button>
+      <button class="btn-mini btn-edit" onclick="editSalePrice('${esc(s.id)}')">تعديل</button>
       <button class="btn-mini btn-del" onclick="deleteSale('${esc(s.id)}')">حذف</button>
      </div>
     </div>
@@ -669,8 +954,9 @@ function renderStock(){
  el.className='';
  el.innerHTML=list.map(p=>`
   <div class="item">
-   <strong>${esc(p.model)}</strong> — ${money(p.purchase_price)}
-   <div class="muted">IMEI: ${esc(p.imei)}${p.storage?' | '+esc(p.storage):''}${p.color?' | '+esc(p.color):''}${p.battery!==null&&p.battery!==undefined?' | بطارية '+esc(p.battery)+'%':''} | التاريخ: ${esc(formatDate(p))}</div>
+   <div class="item-title">${esc(p.model)} <span class="pill pill-avail">متوفر</span></div>
+   <div class="item-price">${money(p.purchase_price)}</div>
+   <div class="muted">IMEI: ${esc(p.imei)}${p.storage?' | '+esc(p.storage):''}${p.color?' | '+esc(p.color):''}${p.battery!==null&&p.battery!==undefined?' | بطارية '+esc(p.battery)+'%':''} | ${esc(formatDate(p))}</div>
   </div>
  `).join('');
 }
@@ -683,30 +969,27 @@ function renderCreditSales(type,selectId,listId,emptyText){
 
  const sel=document.getElementById(selectId);
  sel.innerHTML=items.length
-  ?items.map(s=>{
-    return `<option value="${esc(s.id)}">${esc(s.customer_name||'زبون')} - ${esc(saleTitle(s))} (متبقي: ${money(s.rem)})</option>`;
-   }).join('')
+  ?items.map(s=>`<option value="${esc(s.id)}">${esc(s.customer_name||'زبون')} - ${esc(saleTitle(s))} (متبقي: ${money(s.rem)})</option>`).join('')
   :'<option value="">لا توجد عمليات متبقية</option>';
 
  const el=document.getElementById(listId);
  if(!items.length){el.className='empty';el.textContent=emptyText;return}
  el.className='';
- el.innerHTML=items.map(s=>{
-  return `
-   <div class="item">
-    <div class="item-row">
-     <div class="item-main">
-      <strong>${esc(s.customer_name||'زبون')}</strong> — متبقي: <span class="red">${money(s.rem)}</span>
-      <div class="muted">${isCashLoanSale(s)?'نوع العملية: دين نقدي مباشر':'الجهاز: '+esc(saleTitle(s))} | الإجمالي: ${money(s.sale_price)} | المسدد: ${money(s.paid)} | التاريخ: ${esc(formatDate(s))}</div>
-     </div>
-     <div class="item-actions">
-      <button class="btn-mini btn-edit" onclick="editSalePrice('${esc(s.id)}')">تعديل السعر</button>
-      <button class="btn-mini btn-del" onclick="deleteSale('${esc(s.id)}')">حذف</button>
-     </div>
+ el.innerHTML=items.map(s=>`
+  <div class="item">
+   <div class="item-row">
+    <div class="item-main">
+     <div class="item-title">${esc(s.customer_name||'زبون')}</div>
+     <div class="item-price red">متبقي: ${money(s.rem)}</div>
+     <div class="muted">${isCashLoanSale(s)?'دين نقدي مباشر':esc(saleTitle(s))} | الإجمالي: ${money(s.sale_price)} | المسدد: ${money(s.paid)}<br>${esc(formatDate(s))}</div>
+    </div>
+    <div class="item-actions">
+     <button class="btn-mini btn-edit" onclick="editSalePrice('${esc(s.id)}')">تعديل</button>
+     <button class="btn-mini btn-del" onclick="deleteSale('${esc(s.id)}')">حذف</button>
     </div>
    </div>
-  `;
- }).join('');
+  </div>
+ `).join('');
 }
 
 function renderCapital(){
@@ -715,7 +998,8 @@ function renderCapital(){
  el.className='';
  el.innerHTML=movements.map(m=>`
   <div class="item">
-   <strong>${m.movement_type==='withdraw'?'سحب من رأس المال':'إضافة رأس مال'}</strong> — ${money(m.amount)}
+   <div class="item-title">${m.movement_type==='withdraw'?'سحب من رأس المال ⬆️':'إضافة رأس مال ⬇️'}</div>
+   <div class="item-price ${m.movement_type==='withdraw'?'red':'green'}">${money(m.amount)}</div>
    <div class="muted">${esc(formatDate(m))}</div>
   </div>
  `).join('');
@@ -724,9 +1008,13 @@ function renderCapital(){
 function renderRecent(){
  const el=document.getElementById('recent');
  if(!sales.length&&!phones.length){el.className='empty';el.textContent='لا توجد عمليات';return}
- const rows=sales.slice(0,5).map(s=>{
-  return `<div class="item">${isCashLoanSale(s)?'دين نقدي: ':'بيع '}<strong>${esc(saleTitle(s))}</strong> — ${money(s.sale_price)} (${saleTypeLabel(s.sale_type)})<div class="muted">${esc(formatDate(s))}</div></div>`;
- });
+ const rows=sales.slice(0,5).map(s=>`
+  <div class="item">
+   <div class="item-title">${isCashLoanSale(s)?'دين نقدي: ':'بيع '} ${esc(saleTitle(s))} ${saleTypePill(s.sale_type)}</div>
+   <div class="item-price">${money(s.sale_price)}</div>
+   <div class="muted">${s.customer_name?'الزبون: '+esc(s.customer_name)+' | ':''}${esc(formatDate(s))}</div>
+  </div>
+ `);
  el.className='';
  el.innerHTML=rows.join('');
 }
