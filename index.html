@@ -425,7 +425,9 @@ async function moveCapital(){
 
 function render(){
  const availablePhones=phones.filter(isAvailablePhone);
- const netCapital=movements.reduce((sum,m)=>sum+(m.movement_type==='withdraw'?-Number(m.amount||0):Number(m.amount||0)),0);
+ const movementsTotal=movements.reduce((sum,m)=>sum+(m.movement_type==='withdraw'?-Number(m.amount||0):Number(m.amount||0)),0);
+ const totalPurchases=phones.reduce((sum,p)=>sum+Number(p.purchase_price||0),0);
+ const netCapital=movementsTotal-totalPurchases;
 
  const totalProfit=sales.reduce((sum,s)=>{
   const ph=phones.find(p=>String(p.id)===String(s.phone_id));
