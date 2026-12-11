@@ -10,18 +10,18 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 :root{
-  --bg:#f1f5f9;
+  --bg:#eef2f7;
   --surface:#ffffff;
-  --primary:#0f172a;
-  --primary-soft:#1e293b;
-  --accent:#2563eb;
+  --primary:#0b1d3a;
+  --primary-2:#15385e;
+  --teal:#0d9488;
+  --teal-soft:#f0fdfa;
+  --accent:#1d4ed8;
   --accent-soft:#eff6ff;
-  --green:#059669;
+  --green:#047857;
   --green-soft:#ecfdf5;
-  --red:#dc2626;
+  --red:#b91c1c;
   --red-soft:#fef2f2;
-  --amber:#d97706;
-  --amber-soft:#fffbeb;
   --text:#0f172a;
   --muted:#64748b;
   --border:#e2e8f0;
@@ -33,14 +33,14 @@ body{
   background:var(--bg);
   color:var(--text);
   font-family:'Tajawal',Arial,sans-serif;
-  padding-bottom:30px;
+  padding-bottom:36px;
 }
 header{
-  background:linear-gradient(135deg,#0f172a 0%,#1e293b 60%,#0f294a 100%);
+  background:linear-gradient(135deg,var(--primary) 0%,var(--primary-2) 65%,var(--teal) 145%);
   color:white;
-  padding:26px 20px 34px;
+  padding:26px 20px 36px;
   border-radius:0 0 28px 28px;
-  box-shadow:0 10px 25px -5px rgba(15,23,42,.2);
+  box-shadow:0 12px 26px -6px rgba(11,29,58,.25);
 }
 .header-top{
   max-width:650px;
@@ -49,22 +49,21 @@ header{
   justify-content:space-between;
   align-items:center;
 }
-header h1{margin:0;font-size:26px;font-weight:800;letter-spacing:-.3px}
-header p{margin:4px 0 0;color:#94a3b8;font-size:13px}
+header h1{margin:0;font-size:27px;font-weight:800}
+header p{margin:4px 0 0;color:#cbd5e1;font-size:13px}
 .logout-btn{
-  border:1px solid rgba(255,255,255,.15);
-  background:rgba(255,255,255,.08);
-  color:#f8fafc;
+  border:1px solid rgba(255,255,255,.22);
+  background:rgba(255,255,255,.1);
+  color:#ffffff;
   padding:8px 14px;
   border-radius:12px;
   font-family:inherit;
   font-size:13px;
+  font-weight:700;
   cursor:pointer;
-  backdrop-filter:blur(6px);
 }
-main{max-width:650px;margin:-18px auto 0;padding:0 15px}
+main{max-width:650px;margin:-20px auto 0;padding:0 15px}
 
-/* بطاقات الإحصائيات */
 .cards{
   display:grid;
   grid-template-columns:1fr 1fr;
@@ -75,15 +74,13 @@ main{max-width:650px;margin:-18px auto 0;padding:0 15px}
   background:var(--surface);
   border-radius:var(--radius);
   padding:16px;
-  border:1px solid rgba(226,232,240,.8);
+  border:1px solid var(--border);
   box-shadow:0 4px 14px rgba(15,23,42,.04);
-  position:relative;
-  overflow:hidden;
 }
 .card.hero{
   grid-column:1 / -1;
-  background:linear-gradient(135deg,#ffffff 0%,#f8fafc 100%);
-  border:1px solid #cbd5e1;
+  background:linear-gradient(135deg,#ffffff 0%,var(--teal-soft) 100%);
+  border-color:#99f6e4;
 }
 .card-head{
   display:flex;
@@ -91,29 +88,23 @@ main{max-width:650px;margin:-18px auto 0;padding:0 15px}
   align-items:center;
   margin-bottom:8px;
 }
-.card small{color:var(--muted);font-size:13px;font-weight:500}
+.card small{color:var(--muted);font-size:13px;font-weight:700}
 .badge-icon{
-  width:30px;height:30px;
+  width:32px;height:32px;
   border-radius:10px;
   display:grid;place-items:center;
   font-size:15px;
 }
-.ic-cap{background:#f1f5f9;color:var(--primary)}
+.ic-cap{background:#ccfbf1;color:var(--teal)}
 .ic-prof{background:var(--green-soft);color:var(--green)}
 .ic-stock{background:var(--accent-soft);color:var(--accent)}
 .ic-debt{background:var(--red-soft);color:var(--red)}
-.card strong{
-  display:block;
-  font-size:20px;
-  font-weight:800;
-  overflow-wrap:anywhere;
-}
+.card strong{display:block;font-size:20px;font-weight:800;overflow-wrap:anywhere}
 .card.hero strong{font-size:25px;color:var(--primary)}
 .green{color:var(--green)}
 .blue{color:var(--accent)}
 .red{color:var(--red)}
 
-/* شريط التنقل */
 nav{
   display:flex;
   gap:8px;
@@ -127,7 +118,7 @@ nav button{
   white-space:nowrap;
   border:1px solid var(--border);
   background:var(--surface);
-  padding:10px 16px;
+  padding:10px 15px;
   border-radius:999px;
   color:var(--muted);
   cursor:pointer;
@@ -137,19 +128,18 @@ nav button{
   transition:.2s ease;
 }
 nav button.active{
-  background:var(--primary);
+  background:linear-gradient(135deg,var(--primary) 0%,var(--teal) 160%);
   color:white;
-  border-color:var(--primary);
-  box-shadow:0 4px 12px rgba(15,23,42,.18);
+  border-color:transparent;
+  box-shadow:0 5px 14px rgba(13,148,136,.25);
 }
 
-/* الحاويات والنماذج */
 .panel{
   background:var(--surface);
   border-radius:var(--radius);
   padding:18px;
   margin-bottom:14px;
-  border:1px solid rgba(226,232,240,.8);
+  border:1px solid var(--border);
   box-shadow:0 4px 14px rgba(15,23,42,.03);
 }
 section{display:none;animation:fadeIn .2s ease}
@@ -161,8 +151,18 @@ h2{
   font-weight:800;
   margin:0 0 14px;
   display:flex;
+  justify-content:space-between;
   align-items:center;
   gap:8px;
+  flex-wrap:wrap;
+}
+.sub-badge{
+  font-size:12px;
+  font-weight:700;
+  background:var(--accent-soft);
+  color:var(--accent);
+  padding:4px 10px;
+  border-radius:999px;
 }
 label{
   font-size:13px;
@@ -181,17 +181,16 @@ input,select{
   font-family:inherit;
   background:#f8fafc;
   color:var(--text);
-  transition:.15s;
 }
 input:focus,select:focus{
   outline:none;
   background:#ffffff;
-  border-color:var(--accent);
-  box-shadow:0 0 0 3px rgba(37,99,235,.12);
+  border-color:var(--teal);
+  box-shadow:0 0 0 3px rgba(13,148,136,.14);
 }
 .grid-2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 button.action{
-  background:linear-gradient(135deg,#0f172a 0%,#1e293b 100%);
+  background:linear-gradient(135deg,var(--primary) 0%,var(--primary-2) 100%);
   color:white;
   border:0;
   padding:14px;
@@ -201,13 +200,17 @@ button.action{
   font-size:15px;
   font-weight:700;
   cursor:pointer;
-  box-shadow:0 6px 15px rgba(15,23,42,.15);
-  transition:.15s;
+  box-shadow:0 6px 15px rgba(11,29,58,.16);
 }
-button.action:active{transform:scale(.99)}
+button.action.secondary{
+  background:var(--teal-soft);
+  color:var(--teal);
+  border:1px solid #99f6e4;
+  box-shadow:none;
+  margin-top:10px;
+}
 button.action:disabled{opacity:.65;cursor:not-allowed}
 
-/* عناصر السجلات */
 .item{
   background:#f8fafc;
   border:1px solid var(--border);
@@ -220,7 +223,19 @@ button.action:disabled{opacity:.65;cursor:not-allowed}
 .item-row{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
 .item-main{flex:1;min-width:0}
 .item-title{font-size:15px;font-weight:800;color:var(--text)}
-.item-price{font-weight:800;color:var(--primary)}
+.item-price{font-weight:800;color:var(--primary);margin-top:2px}
+.progress-wrap{
+  height:6px;
+  background:#e2e8f0;
+  border-radius:999px;
+  overflow:hidden;
+  margin-top:8px;
+}
+.progress-bar{
+  height:100%;
+  background:linear-gradient(90deg,var(--teal),var(--green));
+  border-radius:999px;
+}
 .pill{
   display:inline-block;
   padding:2px 9px;
@@ -239,12 +254,13 @@ button.action:disabled{opacity:.65;cursor:not-allowed}
 .btn-mini{
   border:0;
   border-radius:9px;
-  padding:7px 11px;
+  padding:7px 10px;
   font-family:inherit;
   font-size:12px;
   font-weight:700;
   cursor:pointer;
 }
+.btn-pay{background:var(--green-soft);color:var(--green)}
 .btn-edit{background:var(--accent-soft);color:var(--accent)}
 .btn-del{background:var(--red-soft);color:var(--red)}
 .divider{border:0;border-top:1px dashed #cbd5e1;margin:20px 0}
@@ -256,10 +272,10 @@ button.action:disabled{opacity:.65;cursor:not-allowed}
   font-size:13px;
   color:var(--muted);
   line-height:1.7;
-  background:#f8fafc;
+  background:var(--teal-soft);
   padding:11px 13px;
   border-radius:12px;
-  border-right:3px solid var(--accent);
+  border-right:3px solid var(--teal);
   margin:0 0 14px;
 }
 </style>
@@ -421,7 +437,10 @@ button.action:disabled{opacity:.65;cursor:not-allowed}
 
   <section id="stockPage">
     <div class="panel">
-      <h2>البضاعة المتوفرة في المخزن</h2>
+      <h2>
+        <span>البضاعة المتوفرة في المخزن</span>
+        <span class="sub-badge" id="stockValueBadge">قيمة المخزون: 0 د.ع</span>
+      </h2>
       <label for="stockSearch">بحث سريع (بالموديل أو IMEI)</label>
       <input id="stockSearch" placeholder="ابحث عن جهاز..." oninput="renderStock()">
       <div id="phoneList" class="empty">لا توجد أجهزة متوفرة</div>
@@ -494,6 +513,7 @@ button.action:disabled{opacity:.65;cursor:not-allowed}
         </div>
       </div>
       <button class="action" onclick="moveCapital()">حفظ الحركة</button>
+      <button class="action secondary" onclick="exportBackup()">⬇️ تحميل نسخة احتياطية (JSON)</button>
     </div>
     <div class="panel">
       <h2>سجل رأس المال</h2>
@@ -535,11 +555,12 @@ const formatDate=row=>{
  });
 };
 
+const isCashLoanPhone=p=>String(p?.imei||'').startsWith('LOAN-')||String(p?.model||'').startsWith('[دين نقدي]');
 const isSoldPhone=p=>{
  const st=String(p?.status??'').trim().toLowerCase();
  return st==='sold'||st==='مباع';
 };
-const isAvailablePhone=p=>!isSoldPhone(p);
+const isAvailablePhone=p=>!isSoldPhone(p)&&!isCashLoanPhone(p);
 
 const saleTypeLabel=t=>t==='cash'?'نقداً':t==='installment'?'أقساط':'دين';
 const saleTypePill=t=>t==='cash'
@@ -555,12 +576,12 @@ const paidForSale=saleId=>payments
 const isCashLoanSale=s=>{
  if(!s?.phone_id) return true;
  const ph=phones.find(p=>String(p.id)===String(s.phone_id));
- return !ph;
+ return !ph||isCashLoanPhone(ph);
 };
 
 const saleTitle=s=>{
  const ph=phones.find(p=>String(p.id)===String(s.phone_id));
- if(ph) return ph.model;
+ if(ph&&!isCashLoanPhone(ph)) return ph.model;
  return isCashLoanSale(s)?'دين نقدي مباشر':'جهاز';
 };
 
@@ -760,8 +781,24 @@ async function addCashLoan(){
  if(!customer||amount<=0){msg('أدخل اسم الشخص ومبلغ الدين الصحيح');return}
 
  const fullName=note?customer+' ('+note+')':customer;
+ const loanImei='LOAN-'+Date.now()+'-'+Math.floor(Math.random()*1000);
+
+ // ننشئ سجل دين نقدي في phones بقيمة شراء 0 وحالة مباع لتجاوز أي قيد أو Trigger يطلب phone_id صالحاً
+ const {data:loanPhone,error:phErr}=await client.from('phones').insert({
+  imei:loanImei,
+  model:'[دين نقدي] '+fullName,
+  color:null,
+  storage:null,
+  battery:null,
+  condition:'نقدي',
+  purchase_price:0,
+  status:'sold'
+ }).select().single();
+
+ if(phErr){msg('تعذر إنشاء سجل الدين النقدي: '+phErr.message);return}
+
  const {error}=await client.from('sales').insert({
-  phone_id:null,
+  phone_id:loanPhone.id,
   sale_price:amount,
   sale_type:'debt',
   customer_name:fullName,
@@ -769,6 +806,7 @@ async function addCashLoan(){
  });
 
  if(error){
+  await client.from('phones').delete().eq('id',loanPhone.id);
   msg('تعذر حفظ الدين النقدي: '+error.message);
   return;
  }
@@ -809,10 +847,29 @@ async function deleteSale(saleId){
  if(error){msg('تعذر حذف العملية: '+error.message);return}
 
  if(s.phone_id){
-  await client.from('phones').update({status:'available'}).eq('id',s.phone_id);
+  const ph=phones.find(p=>String(p.id)===String(s.phone_id));
+  if(ph&&isCashLoanPhone(ph)){
+   await client.from('phones').delete().eq('id',s.phone_id);
+  }else{
+   await client.from('phones').update({status:'available'}).eq('id',s.phone_id);
+  }
  }
 
  msg('تم حذف العملية بنجاح');
+ await loadData();
+}
+
+async function payFullRemaining(saleId){
+ const sale=sales.find(s=>String(s.id)===String(saleId));
+ if(!sale) return;
+ const remaining=Math.max(0,Number(sale.sale_price||0)-paidForSale(sale.id));
+ if(remaining<=0){msg('لا يوجد مبلغ متبقي');return}
+ if(!confirm('تسجيل تسديد المبلغ المتبقي بالكامل ('+money(remaining)+') لـ '+(sale.customer_name||saleTitle(sale))+'؟')) return;
+
+ const {error}=await client.from('payments').insert({sale_id:sale.id,amount:remaining});
+ if(error){msg('تعذر تسجيل التسديد: '+error.message);return}
+
+ msg('تم تسجيل تسديد المبلغ المتبقي بالكامل');
  await loadData();
 }
 
@@ -846,10 +903,29 @@ async function moveCapital(){
  await loadData();
 }
 
+function exportBackup(){
+ const payload={
+  exported_at:new Date().toISOString(),
+  phones,
+  sales,
+  payments,
+  capital_movements:movements
+ };
+ const blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'});
+ const url=URL.createObjectURL(blob);
+ const a=document.createElement('a');
+ a.href=url;
+ a.download='flousi-backup-'+new Date().toISOString().slice(0,10)+'.json';
+ a.click();
+ URL.revokeObjectURL(url);
+}
+
 function render(){
- const availablePhones=phones.filter(isAvailablePhone);
+ const realPhones=phones.filter(p=>!isCashLoanPhone(p));
+ const availablePhones=realPhones.filter(isAvailablePhone);
+ const stockValue=availablePhones.reduce((sum,p)=>sum+Number(p.purchase_price||0),0);
  const movementsTotal=movements.reduce((sum,m)=>sum+(m.movement_type==='withdraw'?-Number(m.amount||0):Number(m.amount||0)),0);
- const totalPurchases=phones.reduce((sum,p)=>sum+Number(p.purchase_price||0),0);
+ const totalPurchases=realPhones.reduce((sum,p)=>sum+Number(p.purchase_price||0),0);
 
  const cashLoansPrincipal=sales.reduce((sum,s)=>{
   if(!isCashLoanSale(s)) return sum;
@@ -884,25 +960,26 @@ function render(){
  document.getElementById('profit').textContent=money(Math.round(totalProfit));
  document.getElementById('stock').textContent=String(availablePhones.length);
  document.getElementById('debts').textContent=money(Math.round(totalRemaining));
+ document.getElementById('stockValueBadge').textContent='قيمة المخزون: '+money(stockValue);
 
  document.getElementById('phoneSelect').innerHTML=availablePhones.length
   ?availablePhones.map(p=>`<option value="${esc(p.id)}">${esc(p.model)} (${esc(p.imei)}) - شراء: ${money(p.purchase_price)}</option>`).join('')
   :'<option value="">لا توجد أجهزة متوفرة</option>';
 
- renderPurchases();
+ renderPurchases(realPhones);
  renderSales();
- renderStock();
+ renderStock(availablePhones);
  renderCreditSales('debt','debtSaleSelect','debtList','لا توجد ديون متبقية');
  renderCreditSales('installment','paymentSale','installmentList','لا توجد أقساط متبقية');
  renderCapital();
  renderRecent();
 }
 
-function renderPurchases(){
+function renderPurchases(list){
  const el=document.getElementById('purchaseList');
- if(!phones.length){el.className='empty';el.textContent='لا توجد مشتريات';return}
+ if(!list.length){el.className='empty';el.textContent='لا توجد مشتريات';return}
  el.className='';
- el.innerHTML=phones.map(p=>`
+ el.innerHTML=list.map(p=>`
   <div class="item">
    <div class="item-row">
     <div class="item-main">
@@ -944,9 +1021,10 @@ function renderSales(){
  }).join('');
 }
 
-function renderStock(){
+function renderStock(baseList){
+ const source=baseList||phones.filter(isAvailablePhone);
  const q=(document.getElementById('stockSearch')?.value||'').trim().toLowerCase();
- const list=phones.filter(isAvailablePhone).filter(p=>
+ const list=source.filter(p=>
   !q||String(p.model||'').toLowerCase().includes(q)||String(p.imei||'').toLowerCase().includes(q)
  );
  const el=document.getElementById('phoneList');
@@ -964,7 +1042,13 @@ function renderStock(){
 function renderCreditSales(type,selectId,listId,emptyText){
  const items=sales
   .filter(s=>s.sale_type===type)
-  .map(s=>({...s,paid:paidForSale(s.id),rem:Math.max(0,Number(s.sale_price||0)-paidForSale(s.id))}))
+  .map(s=>{
+   const total=Number(s.sale_price||0);
+   const paid=paidForSale(s.id);
+   const rem=Math.max(0,total-paid);
+   const pct=total>0?Math.min(100,Math.round((paid/total)*100)):0;
+   return {...s,paid,rem,pct};
+  })
   .filter(s=>s.rem>0);
 
  const sel=document.getElementById(selectId);
@@ -981,9 +1065,11 @@ function renderCreditSales(type,selectId,listId,emptyText){
     <div class="item-main">
      <div class="item-title">${esc(s.customer_name||'زبون')}</div>
      <div class="item-price red">متبقي: ${money(s.rem)}</div>
-     <div class="muted">${isCashLoanSale(s)?'دين نقدي مباشر':esc(saleTitle(s))} | الإجمالي: ${money(s.sale_price)} | المسدد: ${money(s.paid)}<br>${esc(formatDate(s))}</div>
+     <div class="muted">${isCashLoanSale(s)?'دين نقدي مباشر':esc(saleTitle(s))} | الإجمالي: ${money(s.sale_price)} | المسدد: ${money(s.paid)} (${s.pct}%)<br>${esc(formatDate(s))}</div>
+     <div class="progress-wrap"><div class="progress-bar" style="width:${s.pct}%"></div></div>
     </div>
     <div class="item-actions">
+     <button class="btn-mini btn-pay" onclick="payFullRemaining('${esc(s.id)}')">تسديد الكل</button>
      <button class="btn-mini btn-edit" onclick="editSalePrice('${esc(s.id)}')">تعديل</button>
      <button class="btn-mini btn-del" onclick="deleteSale('${esc(s.id)}')">حذف</button>
     </div>
