@@ -31,6 +31,13 @@ button.action{background:#172b4d;color:white;border:0;padding:14px;border-radius
 button.action:disabled{opacity:.65;cursor:not-allowed}
 .item{padding:13px 0;border-bottom:1px solid #edf0f4;overflow-wrap:anywhere}
 .item:last-child{border:0}
+.item-row{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.item-main{flex:1;min-width:0}
+.item-actions{display:flex;gap:6px;flex-shrink:0;flex-wrap:wrap}
+.btn-mini{border:0;border-radius:8px;padding:7px 10px;font-size:12px;cursor:pointer}
+.btn-edit{background:#eaf0fa;color:#172b4d}
+.btn-del{background:#fee2e2;color:#b91c1c}
+.divider{border:0;border-top:1px solid #edf0f4;margin:18px 0}
 .muted{font-size:12px;color:#8290a3;margin-top:5px}
 .empty{text-align:center;color:#94a3b8;padding:22px}
 #login{max-width:430px;margin:35px auto;padding:20px}
@@ -158,6 +165,19 @@ button.action:disabled{opacity:.65;cursor:not-allowed}
 
 <section id="debtsPage">
 <div class="panel">
+<h2>إضافة دين نقدي لشخص (بدون جهاز)</h2>
+<label for="loanCustomer">اسم الشخص</label>
+<input id="loanCustomer" placeholder="اسم الشخص">
+<label for="loanCustomerPhone">رقم الهاتف (اختياري)</label>
+<input id="loanCustomerPhone" placeholder="رقم الهاتف">
+<label for="loanAmount">مبلغ الدين بالدينار</label>
+<input id="loanAmount" type="text" inputmode="numeric" placeholder="مبلغ الدين" oninput="formatInputCommas(this)">
+<label for="loanNote">ملاحظة / تفاصيل (اختياري)</label>
+<input id="loanNote" placeholder="مثال: سلفة نقدية لمدة شهر">
+<button class="action" onclick="addCashLoan()">حفظ الدين النقدي</button>
+
+<hr class="divider">
+
 <h2>تسديد دين</h2>
 <label for="debtSaleSelect">اختيار الزبون / عملية الدين</label>
 <select id="debtSaleSelect"></select>
@@ -222,6 +242,7 @@ const formatInputCommas=el=>{
 };
 
 const rawNum=id=>Number(String(document.getElementById(id)?.value||'').replace(/[^\d]/g,'')||0);
+const parseDigits=v=>Number(String(v??'').replace(/[^\d]/g,'')||0);
 
 const formatDate=row=>{
  const raw=row?.sale_date||row?.payment_date||row?.movement_date||row?.created_at;
@@ -247,6 +268,18 @@ const saleTypeLabel=t=>t==='cash'?'نقداً':t==='installment'?'أقساط':'�
 const paidForSale=saleId=>payments
  .filter(p=>String(p.sale_id)===String(saleId))
  .reduce((sum,p)=>sum+Number(p.amount||0),0);
+
+const isCashLoanSale=s=>{
+ if(!s?.phone_id) return true;
+ const ph=phones.find(p=>String(p.id)===String(s.phone_id));
+ return !ph;
+};
+
+const saleTitle=s=>{
+ const ph=phones.find(p=>String(p.id)===String(s.phone_id));
+ if(ph) return ph.model;
+ return isCashLoanSale(s)?'دين نقدي مباشر':'جهاز';
+};
 
 // يحتسب نسبة المبلغ المقبوض فعلياً (0 إلى 1) حتى يبقى القسط في الأقساط ولا يرجع رأس المال والربح إلا عند القبض
 function collectedRatioForSale(sale){
@@ -357,6 +390,39 @@ async function addPhone(){
  await loadData();
 }
 
+async function editPhonePrice(phoneId){
+ const ph=phones.find(p=>String(p.id)===String(phoneId));
+ if(!ph) return;
+ const current=Number(ph.purchase_price||0).toLocaleString('en-US');
+ const input=prompt('أدخل سعر الشراء الجديد بالدينار لجهاز: '+(ph.model||'جهاز'),current);
+ if(input===null) return;
+ const newPrice=parseDigits(input);
+ if(newPrice<=0){msg('أدخل سعراً صحيحاً أكبر من صفر');return}
+
+ const {error}=await client.from('phones').update({purchase_price:newPrice}).eq('id',ph.id);
+ if(error){msg('تعذر تعديل سعر الشراء: '+error.message);return}
+
+ msg('تم تعديل سعر الشراء بنجاح');
+ await loadData();
+}
+
+async function deletePhone(phoneId){
+ const ph=phones.find(p=>String(p.id)===String(phoneId));
+ if(!ph) return;
+ const linkedSales=sales.filter(s=>String(s.phone_id)===String(ph.id));
+ if(linkedSales.length){
+  msg('هذا الجهاز مرتبط بعملية بيع. احذف عملية البيع أولاً ثم احذف الجهاز.');
+  return;
+ }
+ if(!confirm('هل أنت متأكد من حذف الجهاز ('+(ph.model||'جهاز')+') من المشتريات؟')) return;
+
+ const {error}=await client.from('phones').delete().eq('id',ph.id);
+ if(error){msg('تعذر حذف الجهاز: '+error.message);return}
+
+ msg('تم حذف الجهاز بنجاح');
+ await loadData();
+}
+
 async function sellPhone(){
  const phoneId=document.getElementById('phoneSelect').value;
  const phone=phones.find(p=>String(p.id)===String(phoneId));
@@ -402,6 +468,71 @@ async function sellPhone(){
  await loadData();
 }
 
+async function addCashLoan(){
+ const customer=document.getElementById('loanCustomer').value.trim();
+ const customerPhone=document.getElementById('loanCustomerPhone').value.trim();
+ const amount=rawNum('loanAmount');
+ const note=document.getElementById('loanNote').value.trim();
+
+ if(!customer||amount<=0){msg('أدخل اسم الشخص ومبلغ الدين الصحيح');return}
+
+ const fullName=note?customer+' ('+note+')':customer;
+ const {error}=await client.from('sales').insert({
+  phone_id:null,
+  sale_price:amount,
+  sale_type:'debt',
+  customer_name:fullName,
+  customer_phone:customerPhone||null
+ });
+
+ if(error){
+  msg('تعذر حفظ الدين النقدي: '+error.message);
+  return;
+ }
+
+ ['loanCustomer','loanCustomerPhone','loanAmount','loanNote'].forEach(id=>document.getElementById(id).value='');
+ msg('تم تسجيل الدين النقدي بنجاح');
+ await loadData();
+}
+
+async function editSalePrice(saleId){
+ const s=sales.find(x=>String(x.id)===String(saleId));
+ if(!s) return;
+ const paid=paidForSale(s.id);
+ const current=Number(s.sale_price||0).toLocaleString('en-US');
+ const label=isCashLoanSale(s)?'مبلغ الدين الجديد بالدينار':'سعر البيع الجديد بالدينار';
+ const input=prompt(label+' ('+(s.customer_name||saleTitle(s))+')',current);
+ if(input===null) return;
+ const newPrice=parseDigits(input);
+ if(newPrice<=0){msg('أدخل مبلغاً صحيحاً أكبر من صفر');return}
+ if(newPrice<paid){msg('المبلغ الجديد لا يمكن أن يكون أقل من المبلغ المسدد مسبقاً ('+money(paid)+')');return}
+
+ const {error}=await client.from('sales').update({sale_price:newPrice}).eq('id',s.id);
+ if(error){msg('تعذر تعديل المبلغ: '+error.message);return}
+
+ msg('تم تعديل المبلغ بنجاح');
+ await loadData();
+}
+
+async function deleteSale(saleId){
+ const s=sales.find(x=>String(x.id)===String(saleId));
+ if(!s) return;
+ if(!confirm('هل أنت متأكد من حذف هذه العملية ('+saleTypeLabel(s.sale_type)+' - '+(s.customer_name||saleTitle(s))+') ودفعاتها؟')) return;
+
+ const {error:payErr}=await client.from('payments').delete().eq('sale_id',s.id);
+ if(payErr){msg('تعذر حذف الدفعات المرتبطة: '+payErr.message);return}
+
+ const {error}=await client.from('sales').delete().eq('id',s.id);
+ if(error){msg('تعذر حذف العملية: '+error.message);return}
+
+ if(s.phone_id){
+  await client.from('phones').update({status:'available'}).eq('id',s.phone_id);
+ }
+
+ msg('تم حذف العملية بنجاح');
+ await loadData();
+}
+
 async function addPayment(selectId,amountId){
  const saleId=document.getElementById(selectId).value;
  const amount=rawNum(amountId);
@@ -437,15 +568,24 @@ function render(){
  const movementsTotal=movements.reduce((sum,m)=>sum+(m.movement_type==='withdraw'?-Number(m.amount||0):Number(m.amount||0)),0);
  const totalPurchases=phones.reduce((sum,p)=>sum+Number(p.purchase_price||0),0);
 
+ const cashLoansPrincipal=sales.reduce((sum,s)=>{
+  if(!isCashLoanSale(s)) return sum;
+  const loanAmt=Number(s.sale_price||0);
+  const ratio=collectedRatioForSale(s);
+  return sum-(loanAmt*(1-ratio));
+ },0);
+
  const recoveredPrincipal=sales.reduce((sum,s)=>{
+  if(isCashLoanSale(s)) return sum;
   const ph=phones.find(p=>String(p.id)===String(s.phone_id));
   const buyPrice=Number(ph?.purchase_price||0);
   return sum+(buyPrice*collectedRatioForSale(s));
  },0);
 
- const netCapital=movementsTotal-totalPurchases+recoveredPrincipal;
+ const netCapital=movementsTotal-totalPurchases+recoveredPrincipal+cashLoansPrincipal;
 
  const totalProfit=sales.reduce((sum,s)=>{
+  if(isCashLoanSale(s)) return sum;
   const ph=phones.find(p=>String(p.id)===String(s.phone_id));
   const buyPrice=Number(ph?.purchase_price||0);
   const saleProfit=Number(s.sale_price||0)-buyPrice;
@@ -481,8 +621,16 @@ function renderPurchases(){
  el.className='';
  el.innerHTML=phones.map(p=>`
   <div class="item">
-   <strong>${esc(p.model)}</strong> — ${money(p.purchase_price)}
-   <div class="muted">IMEI: ${esc(p.imei)} | الحالة: ${esc(p.condition||'')} | المخزن: ${isAvailablePhone(p)?'متوفر':'مباع'} | التاريخ: ${esc(formatDate(p))}</div>
+   <div class="item-row">
+    <div class="item-main">
+     <strong>${esc(p.model)}</strong> — ${money(p.purchase_price)}
+     <div class="muted">IMEI: ${esc(p.imei)} | الحالة: ${esc(p.condition||'')} | المخزن: ${isAvailablePhone(p)?'متوفر':'مباع'} | التاريخ: ${esc(formatDate(p))}</div>
+    </div>
+    <div class="item-actions">
+     <button class="btn-mini btn-edit" onclick="editPhonePrice('${esc(p.id)}')">تعديل السعر</button>
+     <button class="btn-mini btn-del" onclick="deletePhone('${esc(p.id)}')">حذف</button>
+    </div>
+   </div>
   </div>
  `).join('');
 }
@@ -492,13 +640,20 @@ function renderSales(){
  if(!sales.length){el.className='empty';el.textContent='لا توجد مبيعات';return}
  el.className='';
  el.innerHTML=sales.map(s=>{
-  const ph=phones.find(p=>String(p.id)===String(s.phone_id));
   const paid=paidForSale(s.id);
   const rem=Math.max(0,Number(s.sale_price||0)-paid);
   return `
    <div class="item">
-    <strong>${esc(ph?.model||'جهاز')}</strong> — ${money(s.sale_price)} (${saleTypeLabel(s.sale_type)})
-    <div class="muted">${s.customer_name?'الزبون: '+esc(s.customer_name)+' | ':''}الواصل: ${money(paid)} | المتبقي: ${money(rem)} | التاريخ: ${esc(formatDate(s))}</div>
+    <div class="item-row">
+     <div class="item-main">
+      <strong>${esc(saleTitle(s))}</strong> — ${money(s.sale_price)} (${saleTypeLabel(s.sale_type)})
+      <div class="muted">${s.customer_name?'الزبون: '+esc(s.customer_name)+' | ':''}الواصل: ${money(paid)} | المتبقي: ${money(rem)} | التاريخ: ${esc(formatDate(s))}</div>
+     </div>
+     <div class="item-actions">
+      <button class="btn-mini btn-edit" onclick="editSalePrice('${esc(s.id)}')">تعديل السعر</button>
+      <button class="btn-mini btn-del" onclick="deleteSale('${esc(s.id)}')">حذف</button>
+     </div>
+    </div>
    </div>
   `;
  }).join('');
@@ -529,8 +684,7 @@ function renderCreditSales(type,selectId,listId,emptyText){
  const sel=document.getElementById(selectId);
  sel.innerHTML=items.length
   ?items.map(s=>{
-    const ph=phones.find(p=>String(p.id)===String(s.phone_id));
-    return `<option value="${esc(s.id)}">${esc(s.customer_name||'زبون')} - ${esc(ph?.model||'جهاز')} (متبقي: ${money(s.rem)})</option>`;
+    return `<option value="${esc(s.id)}">${esc(s.customer_name||'زبون')} - ${esc(saleTitle(s))} (متبقي: ${money(s.rem)})</option>`;
    }).join('')
   :'<option value="">لا توجد عمليات متبقية</option>';
 
@@ -538,11 +692,18 @@ function renderCreditSales(type,selectId,listId,emptyText){
  if(!items.length){el.className='empty';el.textContent=emptyText;return}
  el.className='';
  el.innerHTML=items.map(s=>{
-  const ph=phones.find(p=>String(p.id)===String(s.phone_id));
   return `
    <div class="item">
-    <strong>${esc(s.customer_name||'زبون')}</strong> — متبقي: <span class="red">${money(s.rem)}</span>
-    <div class="muted">الجهاز: ${esc(ph?.model||'جهاز')} | الإجمالي: ${money(s.sale_price)} | المسدد: ${money(s.paid)} | التاريخ: ${esc(formatDate(s))}</div>
+    <div class="item-row">
+     <div class="item-main">
+      <strong>${esc(s.customer_name||'زبون')}</strong> — متبقي: <span class="red">${money(s.rem)}</span>
+      <div class="muted">${isCashLoanSale(s)?'نوع العملية: دين نقدي مباشر':'الجهاز: '+esc(saleTitle(s))} | الإجمالي: ${money(s.sale_price)} | المسدد: ${money(s.paid)} | التاريخ: ${esc(formatDate(s))}</div>
+     </div>
+     <div class="item-actions">
+      <button class="btn-mini btn-edit" onclick="editSalePrice('${esc(s.id)}')">تعديل السعر</button>
+      <button class="btn-mini btn-del" onclick="deleteSale('${esc(s.id)}')">حذف</button>
+     </div>
+    </div>
    </div>
   `;
  }).join('');
@@ -564,8 +725,7 @@ function renderRecent(){
  const el=document.getElementById('recent');
  if(!sales.length&&!phones.length){el.className='empty';el.textContent='لا توجد عمليات';return}
  const rows=sales.slice(0,5).map(s=>{
-  const ph=phones.find(p=>String(p.id)===String(s.phone_id));
-  return `<div class="item">بيع <strong>${esc(ph?.model||'جهاز')}</strong> — ${money(s.sale_price)} (${saleTypeLabel(s.sale_type)})<div class="muted">${esc(formatDate(s))}</div></div>`;
+  return `<div class="item">${isCashLoanSale(s)?'دين نقدي: ':'بيع '}<strong>${esc(saleTitle(s))}</strong> — ${money(s.sale_price)} (${saleTypeLabel(s.sale_type)})<div class="muted">${esc(formatDate(s))}</div></div>`;
  });
  el.className='';
  el.innerHTML=rows.join('');
