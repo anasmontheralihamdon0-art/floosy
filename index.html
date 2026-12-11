@@ -216,6 +216,12 @@ const money=n=>Number(n||0).toLocaleString('en-US')+' د.ع';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const msg=(s)=>alert(s);
 
+const isSoldPhone=p=>{
+ const st=String(p?.status??'').trim().toLowerCase();
+ return st==='sold'||st==='مباع';
+};
+const isAvailablePhone=p=>!isSoldPhone(p);
+
 async function login(){
  const msgEl=document.getElementById('loginMsg');
  const button=document.getElementById('loginBtn');
@@ -318,7 +324,7 @@ async function addPhone(){
 
 async function sellPhone(){
  const phoneId=document.getElementById('phoneSelect').value;
- const phone=phones.find(p=>p.id===phoneId);
+ const phone=phones.find(p=>String(p.id)===String(phoneId));
  const price=Number(document.getElementById('sell').value);
  const type=document.getElementById('saleType').value;
  const paid=type==='cash'?price:Number(document.getElementById('down').value||0);
@@ -338,159 +344,14 @@ async function sellPhone(){
 
  if(error){msg('تعذر تسجيل البيع: '+error.message);return}
 
- await client.from('phones').update({status:'sold'}).eq('id',phone.id);
+ const {error:updErr}=await client.from('phones').update({status:'sold'}).eq('id',phone.id);
+ if(updErr){
+  msg('تم تسجيل البيع لكن تعذر تحديث حالة الجهاز: '+updErr.message);
+  await loadData();
+  return;
+ }
 
  if(paid>0){
   const result=await client.from('payments').insert({sale_id:data.id,amount:paid});
   if(result.error){
-   msg('تم تسجيل البيع لكن تعذر تسجيل الدفعة الأولى. سجّلها يدوياً.');
-   await loadData();
-   return;
-  }
- }
-
- ['sell','down','customer','customerPhone'].forEach(id=>document.getElementById(id).value='');
- document.getElementById('saleType').value='cash';
- toggleInstallment();
- msg('تم تسجيل البيع بنجاح');
- await loadData();
-}
-
-async function addPayment(selectId,amountId){
- const saleId=document.getElementById(selectId).value;
- const amount=Number(document.getElementById(amountId).value);
- const sale=sales.find(s=>s.id===saleId);
- if(!sale||amount<=0){msg('اختر عملية وأدخل مبلغاً صحيحاً');return}
-
- const paid=payments.filter(p=>p.sale_id===saleId).reduce((a,p)=>a+Number(p.amount),0);
- const remaining=Number(sale.sale_price)-paid;
- if(amount>remaining){msg('المبلغ أكبر من المتبقي: '+money(remaining));return}
-
- const {error}=await client.from('payments').insert({sale_id:saleId,amount});
- if(error){msg('تعذر تسجيل الدفعة: '+error.message);return}
-
- document.getElementById(amountId).value='';
- msg('تم تسجيل الدفعة بنجاح');
- await loadData();
-}
-
-async function moveCapital(){
- const amount=Number(document.getElementById('capitalAmount').value);
- const type=document.getElementById('capitalType').value;
- const total=movements.reduce((a,m)=>a+(m.movement_type==='add'?Number(m.amount):-Number(m.amount)),0);
- if(amount<=0){msg('أدخل مبلغاً صحيحاً');return}
- if(type==='withdraw'&&amount>total){msg('المبلغ أكبر من رأس المال المسجل');return}
-
- const {error}=await client.from('capital_movements').insert({amount,movement_type:type});
- if(error){msg('تعذر حفظ الحركة: '+error.message);return}
-
- document.getElementById('capitalAmount').value='';
- msg('تم حفظ حركة رأس المال');
- await loadData();
-}
-
-function renderStock(){
- const q=(document.getElementById('stockSearch')?.value||'').trim().toLowerCase();
- const available=phones.filter(p=>p.status==='available').filter(p=>
-  !q || String(p.model||'').toLowerCase().includes(q) || String(p.imei||'').toLowerCase().includes(q)
- );
- document.getElementById('phoneList').innerHTML=available.map(p=>`
-  <div class="item">
-   <b>${esc(p.model)}</b>
-   <div class="muted">${esc(p.imei)} · ${esc(p.color)} · ${esc(p.storage)} · ${esc(p.condition)}</div>
-   البطارية: ${p.battery??'—'}% · الشراء: ${money(p.purchase_price)}
-  </div>
- `).join('')||'<div class="empty">لا توجد بضاعة متوفرة مطابقة</div>';
-}
-
-function render(){
- const capital=movements.reduce((a,m)=>a+(m.movement_type==='add'?Number(m.amount):-Number(m.amount)),0);
- const profit=sales.reduce((a,s)=>{
-  const phone=phones.find(p=>p.id===s.phone_id);
-  return a+(phone?Number(s.sale_price)-Number(phone.purchase_price):0);
- },0);
- const paidBySale=id=>payments.filter(p=>p.sale_id===id).reduce((a,p)=>a+Number(p.amount),0);
- const remainingOf=s=>Math.max(0,Number(s.sale_price)-paidBySale(s.id));
- const debts=sales.reduce((a,s)=>a+remainingOf(s),0);
-
- document.getElementById('capital').textContent=money(capital);
- document.getElementById('profit').textContent=money(profit);
- const available=phones.filter(p=>p.status==='available');
- document.getElementById('stock').textContent=available.length;
- document.getElementById('debts').textContent=money(debts);
-
- document.getElementById('phoneSelect').innerHTML=available.map(p=>
-  `<option value="${p.id}">${esc(p.model)} - ${esc(p.imei)} (${money(p.purchase_price)})</option>`
- ).join('')||'<option value="">لا توجد أجهزة متوفرة</option>';
-
- document.getElementById('purchaseList').innerHTML=phones.map(p=>`
-  <div class="item">
-   <b>${esc(p.model)}</b> (${p.status==='available'?'متوفر':'مباع'})
-   <div class="muted">${esc(p.imei)} · ${esc(p.condition)} · ${p.created_at?new Date(p.created_at).toLocaleDateString('ar-IQ'):''}</div>
-   سعر الشراء: <b>${money(p.purchase_price)}</b>
-  </div>
- `).join('')||'<div class="empty">لا توجد مشتريات</div>';
-
- renderStock();
-
- document.getElementById('salesList').innerHTML=sales.map(s=>{
-  const phone=phones.find(p=>p.id===s.phone_id);
-  const paid=paidBySale(s.id);
-  const cost=phone?Number(phone.purchase_price):0;
-  const typeLabel=s.sale_type==='cash'?'نقدي':(s.sale_type==='installment'?'أقساط':'دين');
-  return `
-   <div class="item">
-    <b>${esc(phone?.model||'جهاز')}</b>
-    <div class="muted">${s.sale_date?new Date(s.sale_date).toLocaleDateString('ar-IQ'):''} · ${typeLabel} · ${esc(s.customer_name||'')}</div>
-    البيع: ${money(s.sale_price)} · الربح: <span class="green">${money(Number(s.sale_price)-cost)}</span>
-    <div class="muted">المستلم: ${money(paid)} · المتبقي: ${money(remainingOf(s))}</div>
-   </div>
-  `;
- }).join('')||'<div class="empty">لا توجد مبيعات</div>';
-
- const debtSales=sales.filter(s=>s.sale_type==='debt'&&remainingOf(s)>0);
- document.getElementById('debtSaleSelect').innerHTML=debtSales.map(s=>
-  `<option value="${s.id}">${esc(s.customer_name||'زبون')} — متبقي ${money(remainingOf(s))}</option>`
- ).join('')||'<option value="">لا توجد ديون</option>';
-
- document.getElementById('debtList').innerHTML=debtSales.map(s=>`
-  <div class="item">
-   <b>${esc(s.customer_name||'زبون')}</b>
-   <div class="muted">${esc(s.customer_phone||'')}</div>
-   الإجمالي: ${money(s.sale_price)} · المتبقي: <b class="red">${money(remainingOf(s))}</b>
-  </div>
- `).join('')||'<div class="empty">لا توجد ديون متبقية</div>';
-
- const instSales=sales.filter(s=>s.sale_type==='installment'&&remainingOf(s)>0);
- document.getElementById('paymentSale').innerHTML=instSales.map(s=>
-  `<option value="${s.id}">${esc(s.customer_name||'زبون')} — متبقي ${money(remainingOf(s))}</option>`
- ).join('')||'<option value="">لا توجد أقساط</option>';
-
- document.getElementById('installmentList').innerHTML=instSales.map(s=>`
-  <div class="item">
-   <b>${esc(s.customer_name||'زبون')}</b>
-   <div class="muted">${esc(s.customer_phone||'')} · الواصل: ${money(paidBySale(s.id))}</div>
-   الإجمالي: ${money(s.sale_price)} · المتبقي: <b class="red">${money(remainingOf(s))}</b>
-  </div>
- `).join('')||'<div class="empty">لا توجد أقساط متبقية</div>';
-
- document.getElementById('capitalList').innerHTML=movements.map(m=>`
-  <div class="item">
-   ${m.movement_type==='add'?'إضافة رأس مال':'سحب من رأس المال'}: <b>${money(m.amount)}</b>
-   <div class="muted">${m.movement_date?new Date(m.movement_date).toLocaleDateString('ar-IQ'):''}</div>
-  </div>
- `).join('')||'<div class="empty">لا توجد حركات</div>';
-
- document.getElementById('recent').innerHTML=sales.slice(0,5).map(s=>`
-  <div class="item">
-   ${esc(phones.find(p=>p.id===s.phone_id)?.model||'جهاز')} — ربح ${money(Number(s.sale_price)-(Number(phones.find(p=>p.id===s.phone_id)?.purchase_price)||0))}
-  </div>
- `).join('')||'<div class="empty">لا توجد عمليات حتى الآن</div>';
-}
-
-client.auth.getSession().then(({data:{session}})=>{
- if(session){startApp();}
-});
-</script>
-</body>
-</html>
+   msg('تم تسجيل البيع لكن تعذر تسجيل الدفعة الأولى. سج
