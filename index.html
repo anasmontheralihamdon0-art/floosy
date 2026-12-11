@@ -85,7 +85,7 @@ button.action:disabled{opacity:.65;cursor:not-allowed}
 <section id="home" class="active">
 <div class="panel">
 <h2>ملخص المحل</h2>
-<p class="notice">الربح = سعر البيع − سعر الشراء. في الأقساط والدين يُحتسب رأس المال المسترد والربح عند استلام الدفعات فعلياً.</p>
+<p class="notice">الربح = سعر البيع − سعر الشراء. في الأقساط والدين يبقى المبلغ في الأقساط/الديون، وعند القبض يرجع سعر الشراء إلى رأس المال والربح إلى الأرباح المحققة.</p>
 <div id="recent" class="empty">لا توجد عمليات</div>
 </div>
 </section>
@@ -248,7 +248,7 @@ const paidForSale=saleId=>payments
  .filter(p=>String(p.sale_id)===String(saleId))
  .reduce((sum,p)=>sum+Number(p.amount||0),0);
 
-// يحتسب نسبة المبلغ المقبوض فعلياً (0 إلى 1) حتى يرجع رأس المال والربح عند القبض فقط
+// يحتسب نسبة المبلغ المقبوض فعلياً (0 إلى 1) حتى يبقى القسط في الأقساط ولا يرجع رأس المال والربح إلا عند القبض
 function collectedRatioForSale(sale){
  const salePrice=Number(sale?.sale_price||0);
  if(salePrice<=0) return 0;
