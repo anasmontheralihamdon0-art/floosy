@@ -222,6 +222,11 @@ const isSoldPhone=p=>{
 };
 const isAvailablePhone=p=>!isSoldPhone(p);
 
+const saleTypeLabel=t=>t==='cash'?'نقداً':t==='installment'?'أقساط':'دين';
+const paidForSale=saleId=>payments
+ .filter(p=>String(p.sale_id)===String(saleId))
+ .reduce((sum,p)=>sum+Number(p.amount||0),0);
+
 async function login(){
  const msgEl=document.getElementById('loginMsg');
  const button=document.getElementById('loginBtn');
@@ -354,4 +359,180 @@ async function sellPhone(){
  if(paid>0){
   const result=await client.from('payments').insert({sale_id:data.id,amount:paid});
   if(result.error){
-   msg('تم تسجيل البيع لكن تعذر تسجيل الدفعة الأولى. سج
+   msg('تم تسجيل البيع لكن تعذر تسجيل الدفعة الأولى: '+result.error.message);
+   await loadData();
+   return;
+  }
+ }
+
+ ['sell','down','customer','customerPhone'].forEach(id=>document.getElementById(id).value='');
+ document.getElementById('saleType').value='cash';
+ toggleInstallment();
+ msg('تم تسجيل عملية البيع بنجاح');
+ await loadData();
+}
+
+async function addPayment(selectId,amountId){
+ const saleId=document.getElementById(selectId).value;
+ const amount=Number(document.getElementById(amountId).value);
+ const sale=sales.find(s=>String(s.id)===String(saleId));
+
+ if(!sale||amount<=0){msg('اختر العملية وأدخل مبلغاً صحيحاً');return}
+ const remaining=Math.max(0,Number(sale.sale_price||0)-paidForSale(sale.id));
+ if(amount>remaining){msg('المبلغ أكبر من المتبقي ('+money(remaining)+')');return}
+
+ const {error}=await client.from('payments').insert({sale_id:sale.id,amount});
+ if(error){msg('تعذر تسجيل الدفعة: '+error.message);return}
+
+ document.getElementById(amountId).value='';
+ msg('تم تسجيل الدفعة بنجاح');
+ await loadData();
+}
+
+async function moveCapital(){
+ const amount=Number(document.getElementById('capitalAmount').value);
+ const movement_type=document.getElementById('capitalType').value;
+ if(!amount||amount<=0){msg('أدخل مبلغاً صحيحاً');return}
+
+ const {error}=await client.from('capital_movements').insert({amount,movement_type});
+ if(error){msg('تعذر حفظ الحركة: '+error.message);return}
+
+ document.getElementById('capitalAmount').value='';
+ msg('تم حفظ حركة رأس المال');
+ await loadData();
+}
+
+function render(){
+ const availablePhones=phones.filter(isAvailablePhone);
+ const netCapital=movements.reduce((sum,m)=>sum+(m.movement_type==='withdraw'?-Number(m.amount||0):Number(m.amount||0)),0);
+
+ const totalProfit=sales.reduce((sum,s)=>{
+  const ph=phones.find(p=>String(p.id)===String(s.phone_id));
+  return sum+(Number(s.sale_price||0)-Number(ph?.purchase_price||0));
+ },0);
+
+ const totalRemaining=sales.reduce((sum,s)=>{
+  const rem=Math.max(0,Number(s.sale_price||0)-paidForSale(s.id));
+  return sum+rem;
+ },0);
+
+ document.getElementById('capital').textContent=money(netCapital);
+ document.getElementById('profit').textContent=money(totalProfit);
+ document.getElementById('stock').textContent=String(availablePhones.length);
+ document.getElementById('debts').textContent=money(totalRemaining);
+
+ document.getElementById('phoneSelect').innerHTML=availablePhones.length
+  ?availablePhones.map(p=>`<option value="${esc(p.id)}">${esc(p.model)} (${esc(p.imei)}) - شراء: ${money(p.purchase_price)}</option>`).join('')
+  :'<option value="">لا توجد أجهزة متوفرة</option>';
+
+ renderPurchases();
+ renderSales();
+ renderStock();
+ renderCreditSales('debt','debtSaleSelect','debtList','لا توجد ديون متبقية');
+ renderCreditSales('installment','paymentSale','installmentList','لا توجد أقساط متبقية');
+ renderCapital();
+ renderRecent();
+}
+
+function renderPurchases(){
+ const el=document.getElementById('purchaseList');
+ if(!phones.length){el.className='empty';el.textContent='لا توجد مشتريات';return}
+ el.className='';
+ el.innerHTML=phones.map(p=>`
+  <div class="item">
+   <strong>${esc(p.model)}</strong> — ${money(p.purchase_price)}
+   <div class="muted">IMEI: ${esc(p.imei)} | الحالة: ${esc(p.condition||'')} | المخزن: ${isAvailablePhone(p)?'متوفر':'مباع'}</div>
+  </div>
+ `).join('');
+}
+
+function renderSales(){
+ const el=document.getElementById('salesList');
+ if(!sales.length){el.className='empty';el.textContent='لا توجد مبيعات';return}
+ el.className='';
+ el.innerHTML=sales.map(s=>{
+  const ph=phones.find(p=>String(p.id)===String(s.phone_id));
+  const paid=paidForSale(s.id);
+  const rem=Math.max(0,Number(s.sale_price||0)-paid);
+  return `
+   <div class="item">
+    <strong>${esc(ph?.model||'جهاز')}</strong> — ${money(s.sale_price)} (${saleTypeLabel(s.sale_type)})
+    <div class="muted">${s.customer_name?'الزبون: '+esc(s.customer_name)+' | ':''}الواصل: ${money(paid)} | المتبقي: ${money(rem)}</div>
+   </div>
+  `;
+ }).join('');
+}
+
+function renderStock(){
+ const q=(document.getElementById('stockSearch')?.value||'').trim().toLowerCase();
+ const list=phones.filter(isAvailablePhone).filter(p=>
+  !q||String(p.model||'').toLowerCase().includes(q)||String(p.imei||'').toLowerCase().includes(q)
+ );
+ const el=document.getElementById('phoneList');
+ if(!list.length){el.className='empty';el.textContent='لا توجد أجهزة متوفرة';return}
+ el.className='';
+ el.innerHTML=list.map(p=>`
+  <div class="item">
+   <strong>${esc(p.model)}</strong> — ${money(p.purchase_price)}
+   <div class="muted">IMEI: ${esc(p.imei)}${p.storage?' | '+esc(p.storage):''}${p.color?' | '+esc(p.color):''}${p.battery!==null&&p.battery!==undefined?' | بطارية '+esc(p.battery)+'%':''}</div>
+  </div>
+ `).join('');
+}
+
+function renderCreditSales(type,selectId,listId,emptyText){
+ const items=sales
+  .filter(s=>s.sale_type===type)
+  .map(s=>({...s,paid:paidForSale(s.id),rem:Math.max(0,Number(s.sale_price||0)-paidForSale(s.id))}))
+  .filter(s=>s.rem>0);
+
+ const sel=document.getElementById(selectId);
+ sel.innerHTML=items.length
+  ?items.map(s=>{
+    const ph=phones.find(p=>String(p.id)===String(s.phone_id));
+    return `<option value="${esc(s.id)}">${esc(s.customer_name||'زبون')} - ${esc(ph?.model||'جهاز')} (متبقي: ${money(s.rem)})</option>`;
+   }).join('')
+  :'<option value="">لا توجد عمليات متبقية</option>';
+
+ const el=document.getElementById(listId);
+ if(!items.length){el.className='empty';el.textContent=emptyText;return}
+ el.className='';
+ el.innerHTML=items.map(s=>{
+  const ph=phones.find(p=>String(p.id)===String(s.phone_id));
+  return `
+   <div class="item">
+    <strong>${esc(s.customer_name||'زبون')}</strong> — متبقي: <span class="red">${money(s.rem)}</span>
+    <div class="muted">الجهاز: ${esc(ph?.model||'جهاز')} | الإجمالي: ${money(s.sale_price)} | المسدد: ${money(s.paid)}</div>
+   </div>
+  `;
+ }).join('');
+}
+
+function renderCapital(){
+ const el=document.getElementById('capitalList');
+ if(!movements.length){el.className='empty';el.textContent='لا توجد حركات';return}
+ el.className='';
+ el.innerHTML=movements.map(m=>`
+  <div class="item">
+   <strong>${m.movement_type==='withdraw'?'سحب من رأس المال':'إضافة رأس مال'}</strong> — ${money(m.amount)}
+   <div class="muted">${new Date(m.movement_date).toLocaleString('ar-IQ')}</div>
+  </div>
+ `).join('');
+}
+
+function renderRecent(){
+ const el=document.getElementById('recent');
+ if(!sales.length&&!phones.length){el.className='empty';el.textContent='لا توجد عمليات';return}
+ const rows=sales.slice(0,5).map(s=>{
+  const ph=phones.find(p=>String(p.id)===String(s.phone_id));
+  return `<div class="item">بيع <strong>${esc(ph?.model||'جهاز')}</strong> — ${money(s.sale_price)} (${saleTypeLabel(s.sale_type)})</div>`;
+ });
+ el.className='';
+ el.innerHTML=rows.join('');
+}
+
+client.auth.getSession().then(({data})=>{
+ if(data?.session) startApp();
+});
+</script>
+</body>
+</html>
