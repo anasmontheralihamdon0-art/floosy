@@ -85,7 +85,7 @@ button.action:disabled{opacity:.65;cursor:not-allowed}
 <section id="home" class="active">
 <div class="panel">
 <h2>ملخص المحل</h2>
-<p class="notice">الربح = سعر البيع − سعر الشراء. يُحسب الربح عند البيع ولا يتكرر مع استلام الأقساط أو تسديد الديون.</p>
+<p class="notice">الربح = سعر البيع − سعر الشراء. في الأقساط والدين يُحتسب رأس المال المسترد والربح تدريجياً بحسب المبالغ المقبوضة فعلياً.</p>
 <div id="recent" class="empty">لا توجد عمليات</div>
 </div>
 </section>
@@ -247,6 +247,15 @@ const saleTypeLabel=t=>t==='cash'?'نقداً':t==='installment'?'أقساط':'�
 const paidForSale=saleId=>payments
  .filter(p=>String(p.sale_id)===String(saleId))
  .reduce((sum,p)=>sum+Number(p.amount||0),0);
+
+// يحتسب نسبة المقبوض من عملية البيع (0 إلى 1) حتى لا يرجع رأس المال أو الربح قبل القبض
+function collectedRatioForSale(sale){
+ const salePrice=Number(sale?.sale_price||0);
+ if(salePrice<=0) return 0;
+ if(sale?.sale_type==='cash') return 1;
+ const paid=Math.min(salePrice,Math.max(0,paidForSale(sale.id)));
+ return paid/salePrice;
+}
 
 async function login(){
  const msgEl=document.getElementById('loginMsg');
@@ -427,15 +436,20 @@ function render(){
  const availablePhones=phones.filter(isAvailablePhone);
  const movementsTotal=movements.reduce((sum,m)=>sum+(m.movement_type==='withdraw'?-Number(m.amount||0):Number(m.amount||0)),0);
  const totalPurchases=phones.reduce((sum,p)=>sum+Number(p.purchase_price||0),0);
+
  const recoveredPrincipal=sales.reduce((sum,s)=>{
   const ph=phones.find(p=>String(p.id)===String(s.phone_id));
-  return sum+Number(ph?.purchase_price||0);
+  const buyPrice=Number(ph?.purchase_price||0);
+  return sum+(buyPrice*collectedRatioForSale(s));
  },0);
+
  const netCapital=movementsTotal-totalPurchases+recoveredPrincipal;
 
  const totalProfit=sales.reduce((sum,s)=>{
   const ph=phones.find(p=>String(p.id)===String(s.phone_id));
-  return sum+(Number(s.sale_price||0)-Number(ph?.purchase_price||0));
+  const buyPrice=Number(ph?.purchase_price||0);
+  const saleProfit=Number(s.sale_price||0)-buyPrice;
+  return sum+(saleProfit*collectedRatioForSale(s));
  },0);
 
  const totalRemaining=sales.reduce((sum,s)=>{
@@ -443,10 +457,10 @@ function render(){
   return sum+rem;
  },0);
 
- document.getElementById('capital').textContent=money(netCapital);
- document.getElementById('profit').textContent=money(totalProfit);
+ document.getElementById('capital').textContent=money(Math.round(netCapital));
+ document.getElementById('profit').textContent=money(Math.round(totalProfit));
  document.getElementById('stock').textContent=String(availablePhones.length);
- document.getElementById('debts').textContent=money(totalRemaining);
+ document.getElementById('debts').textContent=money(Math.round(totalRemaining));
 
  document.getElementById('phoneSelect').innerHTML=availablePhones.length
   ?availablePhones.map(p=>`<option value="${esc(p.id)}">${esc(p.model)} (${esc(p.imei)}) - شراء: ${money(p.purchase_price)}</option>`).join('')
